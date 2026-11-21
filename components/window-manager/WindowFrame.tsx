@@ -1,0 +1,125 @@
+import React, { useRef } from "react";
+import { motion, useDragControls } from "framer-motion";
+import { WindowInstance } from "@/types/os.types";
+import { useWindowStore } from "@/stores/useWindowStore";
+import { WindowTitleBar } from "./WindowTitleBar";
+import { ResizeHandles } from "./ResizeHandles";
+import { useResizableWindow } from "@/hooks/useResizableWindow";
+import { appRegistry } from "@/lib/appRegistry";
+import { TOPBAR_HEIGHT, DOCK_RESERVED_HEIGHT } from "@/lib/constants";
+
+interface WindowFrameProps {
+  instance: WindowInstance;
+}
+
+export const WindowFrame: React.FC<WindowFrameProps> = ({ instance }) => {
+  const {
+    id,
+    appId,
+    title,
+    position,
+    size,
+    zIndex,
+    isMinimized,
+    isMaximized,
+  } = instance;
+
+  const focusWindow = useWindowStore((state) => state.focusWindow);
+  const moveWindow = useWindowStore((state) => state.moveWindow);
+  const highestZ = useWindowStore((state) => state.highestZ);
+  const isFocused = zIndex === highestZ;
+
+  const dragControls = useDragControls();
+  const frameRef = useRef<HTMLDivElement>(null);
+
+  const appDef = appRegistry[appId];
+  const AppContent = appDef?.component;
+  const minSize = appDef?.minSize || { width: 320, height: 200 };
+
+  const { startResize } = useResizableWindow(
+    id,
+    position,
+    size,
+    minSize
+  );
+
+  if (isMinimized) return null;
+
+  // Maximize geometry clamping
+  const currentX = isMaximized ? 16 : position.x;
+  const currentY = isMaximized ? TOPBAR_HEIGHT + 12 : position.y;
+  const currentWidth = isMaximized
+    ? typeof window !== "undefined"
+      ? window.innerWidth - 32
+      : 1200
+    : size.width;
+  const currentHeight = isMaximized
+    ? typeof window !== "undefined"
+      ? window.innerHeight - TOPBAR_HEIGHT - DOCK_RESERVED_HEIGHT - 24
+      : 700
+    : size.height;
+
+  return (
+    <motion.div
+      ref={frameRef}
+      onPointerDownCapture={() => focusWindow(id)}
+      style={{
+        zIndex,
+        left: currentX,
+        top: currentY,
+        width: currentWidth,
+        height: currentHeight,
+        position: "absolute",
+      }}
+      drag={!isMaximized}
+      dragControls={dragControls}
+      dragListener={false}
+      dragMomentum={false}
+      onDragEnd={(_, info) => {
+        if (!isMaximized) {
+          const newX = Math.max(0, position.x + info.offset.x);
+          const newY = Math.max(TOPBAR_HEIGHT, position.y + info.offset.y);
+          moveWindow(id, { x: newX, y: newY });
+        }
+      }}
+      initial={{ opacity: 0, scale: 0.98, y: 10 }}
+      animate={{ opacity: 1, scale: 1, y: 0 }}
+      exit={{ opacity: 0, scale: 0.96, y: 15 }}
+      transition={{ duration: 0.2, ease: "easeOut" }}
+      className={`overflow-hidden flex flex-col pointer-events-auto rounded-[18px] transition-all duration-200 ${
+        isFocused
+          ? "smoked-glass-window smoked-glass-window-focused opacity-100"
+          : "smoked-glass-window opacity-95"
+      }`}
+    >
+      {/* Title bar with drag listener attachment */}
+      <div
+        onPointerDown={(e) => {
+          if (!isMaximized) {
+            dragControls.start(e);
+          }
+        }}
+      >
+        <WindowTitleBar
+          windowId={id}
+          title={title}
+          appId={appId}
+          isMaximized={isMaximized}
+          isFocused={isFocused}
+        />
+      </div>
+
+      {/* App content container with smoked glass transparency */}
+      <div className="flex-1 relative overflow-hidden smoked-glass-content text-[#F8F4EC] font-whyte">
+        {AppContent ? (
+          <AppContent windowId={id} />
+        ) : (
+          <div className="p-6 text-[#F8F4EC]/60">App content unavailable.</div>
+        )}
+      </div>
+
+      {/* 8-axis resize handle layer (only when not maximized) */}
+      {!isMaximized && <ResizeHandles onStartResize={startResize} />}
+    </motion.div>
+  );
+};

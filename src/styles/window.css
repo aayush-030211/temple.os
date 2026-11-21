@@ -1,0 +1,95 @@
+.os-windows-layer {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  overflow: hidden;
+  z-index: var(--os-z-windows, 100);
+}
+
+.os-window {
+  position: absolute;
+  top: 0;
+  left: 0;
+  display: flex;
+  flex-direction: column;
+  background: var(--os-surface-glass);
+  backdrop-filter: blur(var(--os-glass-blur, 16px));
+  -webkit-backdrop-filter: blur(var(--os-glass-blur, 16px));
+  border: 1px solid var(--os-border-glass);
+  border-radius: 10px;
+  box-shadow: var(--os-shadow-elevation);
+  user-select: none;
+  overflow: hidden;
+  will-change: transform, width, height;
+  pointer-events: auto;
+}
+
+.os-window.os-focused {
+  border-color: rgba(168, 85, 247, 0.45);
+  box-shadow: 0 25px 50px -12px rgba(168, 85, 247, 0.25);
+}
+
+.os-window-titlebar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  height: 38px;
+  padding: 0 12px;
+  background: rgba(255, 255, 255, 0.03);
+  border-bottom: 1px solid var(--os-border-glass);
+  cursor: grab;
+}
+
+.os-window-titlebar:active {
+  cursor: grabbing;
+}
+
+.os-window-titlegroup {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  font-family: var(--os-font-sans);
+  font-size: 13px;
+  font-weight: 500;
+  color: var(--os-text-primary);
+}
+
+.os-window-controls {
+  display: flex;
+  gap: 8px;
+}
+
+.os-window-btn {
+  width: 12px;
+  height: 12px;
+  border-radius: 50%;
+  border: none;
+  cursor: pointer;
+  padding: 0;
+}
+
+.os-window-btn-close { background: #ef4444; }
+.os-window-btn-minimize { background: #eab308; }
+.os-window-btn-maximize { background: #22c55e; }
+
+.os-window-content {
+  flex: 1;
+  position: relative;
+  overflow: hidden;
+  display: flex;
+  flex-direction: column;
+}
+
+/* 8 Resize Handles */
+.os-resize-handle {
+  position: absolute;
+  z-index: 10;
+}
+.os-resize-n { top: 0; left: 0; right: 0; height: 6px; cursor: n-resize; }
+.os-resize-s { bottom: 0; left: 0; right: 0; height: 6px; cursor: s-resize; }
+.os-resize-w { top: 0; bottom: 0; left: 0; width: 6px; cursor: w-resize; }
+.os-resize-e { top: 0; bottom: 0; right: 0; width: 6px; cursor: e-resize; }
+.os-resize-nw { top: 0; left: 0; width: 10px; height: 10px; cursor: nw-resize; }
+.os-resize-ne { top: 0; right: 0; width: 10px; height: 10px; cursor: ne-resize; }
+.os-resize-sw { bottom: 0; left: 0; width: 10px; height: 10px; cursor: sw-resize; }
+.os-resize-se { bottom: 0; right: 0; width: 10px; height: 10px; cursor: se-resize; }

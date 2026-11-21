@@ -1,0 +1,38 @@
+:root {
+  --os-font-sans: 'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+  --os-font-mono: 'JetBrains Mono', 'Fira Code', monospace;
+
+  /* Elevation Layers */
+  --os-z-wallpaper: 0;
+  --os-z-windows: 100;
+  --os-z-dock: 500;
+  --os-z-overlay: 800;
+
+  /* Motion */
+  --os-ease-spring: cubic-bezier(0.16, 1, 0.3, 1);
+  --os-duration-fast: 150ms;
+  --os-duration-normal: 250ms;
+}
+
+[data-theme='dark'] {
+  --os-bg-base: #090a0f;
+  --os-text-primary: #f8fafc;
+  --os-text-muted: #94a3b8;
+  --os-border-glass: rgba(255, 255, 255, 0.12);
+  --os-surface-glass: rgba(15, 23, 42, var(--os-glass-alpha, 0.75));
+  --os-surface-hover: rgba(255, 255, 255, 0.08);
+  --os-accent-primary: #a855f7;
+  --os-shadow-elevation: 0 20px 40px -15px rgba(0, 0, 0, 0.7);
+}
+
+[data-theme='light'] {
+  --os-bg-base: #f1f5f9;
+  --os-text-primary: #0f172a;
+  --os-text-muted: #64748b;
+  --os-border-glass: rgba(0, 0, 0, 0.1);
+  --os-surface-glass: rgba(255, 255, 255, var(--os-glass-alpha, 0.8));
+  --os-surface-hover: rgba(0, 0, 0, 0.05);
+  --os-accent-primary: #9333ea;
+  --os-shadow-elevation: 0 20px 35px -10px rgba(0, 0, 0, 0.15);
+}
+
