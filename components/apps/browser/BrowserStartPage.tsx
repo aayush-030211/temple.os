@@ -19,7 +19,7 @@ import {
   Tv,
 } from "lucide-react";
 import { soundManager } from "@/lib/sound";
-import { SearchEngine, SEARCH_ENGINES } from "./browser.types";
+import { GOOGLE_SEARCH_URL } from "./browser.types";
 
 interface BrowserStartPageProps {
   onNavigate: (url: string) => void;
@@ -237,7 +237,6 @@ const SYNTHWAVE_SANDBOX_CODE = `<!DOCTYPE html>
 
 export const BrowserStartPage: React.FC<BrowserStartPageProps> = ({ onNavigate }) => {
   const [searchQuery, setSearchQuery] = useState("");
-  const [activeEngine, setActiveEngine] = useState<SearchEngine>("duckduckgo");
   const [activeView, setActiveView] = useState<"speeddial" | "sandbox">("speeddial");
   const [timeString, setTimeString] = useState("");
   const [sandboxCode, setSandboxCode] = useState(SYNTHWAVE_SANDBOX_CODE);
@@ -270,9 +269,14 @@ export const BrowserStartPage: React.FC<BrowserStartPageProps> = ({ onNavigate }
     if (q.startsWith("http://") || q.startsWith("https://") || (q.includes(".") && !q.includes(" "))) {
       onNavigate(q.startsWith("http") ? q : `https://${q}`);
     } else {
-      const engine = SEARCH_ENGINES[activeEngine];
-      onNavigate(engine.urlTemplate(q));
+      onNavigate(GOOGLE_SEARCH_URL(q));
     }
+  };
+
+  const handleFeelingLucky = () => {
+    soundManager.playClick();
+    const q = searchQuery.trim() || "Google Doodles";
+    onNavigate(`https://www.google.com/search?igu=1&btnI=1&q=${encodeURIComponent(q)}`);
   };
 
   const handleRunSandbox = () => {
@@ -286,7 +290,7 @@ export const BrowserStartPage: React.FC<BrowserStartPageProps> = ({ onNavigate }
       <div className="absolute inset-0 opacity-[0.025] pointer-events-none bg-[linear-gradient(to_right,#ffd27d_1px,transparent_1px),linear-gradient(to_bottom,#ffd27d_1px,transparent_1px)] bg-[size:4rem_4rem] z-0" />
 
       {/* Top Banner & Live Diagnostics */}
-      <div className="relative z-10 max-w-4xl mx-auto flex flex-col items-center text-center space-y-4 pt-2">
+      <div className="relative z-10 max-w-4xl mx-auto flex flex-col items-center text-center space-y-3 pt-2">
         {/* Shrine Telemetry Pill */}
         <div className="inline-flex items-center space-x-3 px-4 py-1.5 rounded-full bg-[rgba(14,20,38,0.7)] backdrop-blur-md border border-[rgba(255,210,125,0.25)] text-[#ffd27d] text-[10px] font-whyte-mono uppercase tracking-[0.2em] shadow-lg">
           <span className="flex items-center space-x-1.5">
@@ -296,63 +300,54 @@ export const BrowserStartPage: React.FC<BrowserStartPageProps> = ({ onNavigate }
           <span className="text-[#F8F4EC]/20">·</span>
           <span className="text-[#F8F4EC] font-semibold">{timeString || "21:55:00 JST"}</span>
           <span className="text-[#F8F4EC]/20">·</span>
-          <span className="text-emerald-400 font-medium">TORII GATEWAY ONLINE</span>
+          <span className="text-emerald-400 font-medium">GOOGLE SEARCH ENGINE ACTIVE</span>
         </div>
 
-        {/* Hero Title */}
-        <div className="space-y-1">
-          <h1 className="text-3xl sm:text-4xl font-semibold tracking-wider text-[#F8F4EC] font-whyte drop-shadow-md">
-            Oracle Web Navigator
-          </h1>
-          <p className="text-xs text-[#F8F4EC]/70 max-w-lg mx-auto font-light leading-relaxed">
-            High-performance sandboxed browser running over the Kyoto cybernetic proxy network.
-          </p>
+        {/* Iconic Google Logo Branding */}
+        <div className="flex items-center space-x-0.5 select-none text-4xl sm:text-5xl font-semibold tracking-tight pb-1 pt-2 drop-shadow-[0_4px_24px_rgba(66,133,244,0.35)]">
+          <span className="text-[#4285F4]">G</span>
+          <span className="text-[#EA4335]">o</span>
+          <span className="text-[#FBBC05]">o</span>
+          <span className="text-[#4285F4]">g</span>
+          <span className="text-[#34A853]">l</span>
+          <span className="text-[#EA4335]">e</span>
         </div>
 
-        {/* Search Engine Selector Tabs */}
-        <div className="flex items-center space-x-1.5 pt-1">
-          {(Object.keys(SEARCH_ENGINES) as SearchEngine[]).map((key) => {
-            const engine = SEARCH_ENGINES[key];
-            const isSelected = activeEngine === key;
-            return (
-              <button
-                key={key}
-                type="button"
-                onClick={() => {
-                  soundManager.playClick();
-                  setActiveEngine(key);
-                }}
-                className={`px-3 py-1 rounded-full text-[10px] font-whyte-mono uppercase tracking-wider transition-all border ${
-                  isSelected
-                    ? "bg-[rgba(255,210,125,0.2)] border-[#ffd27d] text-[#ffd27d] shadow-[0_0_12px_rgba(255,210,125,0.25)]"
-                    : "bg-white/5 border-white/10 text-[#F8F4EC]/50 hover:text-[#F8F4EC] hover:bg-white/10"
-                }`}
-              >
-                {engine.name}
-              </button>
-            );
-          })}
-        </div>
-
-        {/* Omnibox Big Search Command Bar */}
+        {/* Chrome-style Google Search Bar */}
         <form onSubmit={handleSearch} className="w-full max-w-xl">
-          <div className="relative flex items-center bg-[rgba(10,14,26,0.92)] border border-[rgba(255,210,125,0.35)] focus-within:border-[#ffd27d] focus-within:ring-2 focus-within:ring-[#ffd27d]/20 rounded-full px-4 py-2.5 shadow-[0_10px_35px_rgba(0,0,0,0.7),inset_0_1px_2px_rgba(255,210,125,0.2)] transition-all">
+          <div className="relative flex items-center bg-[rgba(10,14,26,0.92)] border border-[rgba(255,210,125,0.35)] focus-within:border-[#ffd27d] focus-within:ring-2 focus-within:ring-[#ffd27d]/20 rounded-full px-4 py-3 shadow-[0_10px_35px_rgba(0,0,0,0.7),inset_0_1px_2px_rgba(255,210,125,0.2)] transition-all">
             <Search className="w-4 h-4 text-[#ffd27d] mr-3 shrink-0 drop-shadow-[0_0_6px_rgba(255,210,125,0.5)]" />
             <input
               type="text"
               value={searchQuery}
               onChange={(e) => setSearchQuery(e.target.value)}
-              placeholder={`Search with ${SEARCH_ENGINES[activeEngine].name} or enter web address...`}
+              placeholder="Search Google or type a URL"
               className="w-full bg-transparent text-[#F8F4EC] placeholder-[#F8F4EC]/40 text-xs focus:outline-none font-whyte-mono"
             />
             <button
               type="submit"
-              className="px-4 py-1 rounded-full bg-[rgba(255,210,125,0.2)] hover:bg-[rgba(255,210,125,0.38)] border border-[rgba(255,210,125,0.4)] text-[#ffd27d] text-[11px] font-medium transition-all shrink-0 shadow-sm"
+              className="px-4 py-1.5 rounded-full bg-[rgba(255,210,125,0.2)] hover:bg-[rgba(255,210,125,0.38)] border border-[rgba(255,210,125,0.4)] text-[#ffd27d] text-[11px] font-medium transition-all shrink-0 shadow-sm"
             >
-              Search
+              Google Search
             </button>
           </div>
         </form>
+
+        {/* Chrome-style Quick Search Action Buttons */}
+        <div className="flex items-center space-x-2 pt-0.5">
+          <button
+            onClick={handleSearch}
+            className="px-3.5 py-1 rounded-full bg-white/5 hover:bg-white/10 border border-white/10 text-[11px] text-[#F8F4EC]/70 hover:text-[#ffd27d] transition-colors"
+          >
+            Google Search
+          </button>
+          <button
+            onClick={handleFeelingLucky}
+            className="px-3.5 py-1 rounded-full bg-white/5 hover:bg-white/10 border border-white/10 text-[11px] text-[#F8F4EC]/70 hover:text-[#ffd27d] transition-colors"
+          >
+            I&apos;m Feeling Lucky
+          </button>
+        </div>
 
         {/* View Switcher: Speed Dial vs HTML Live Sandbox */}
         <div className="flex items-center space-x-2 pt-1">

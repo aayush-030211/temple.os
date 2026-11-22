@@ -30,38 +30,8 @@ export interface HistoryItem {
   timestamp: number;
 }
 
-export type SearchEngine = "google" | "youtube" | "duckduckgo" | "github" | "wikipedia";
-
-export const SEARCH_ENGINES: Record<
-  SearchEngine,
-  { name: string; icon: string; urlTemplate: (q: string) => string }
-> = {
-  google: {
-    name: "Google",
-    icon: "Globe",
-    urlTemplate: (q) => `https://www.google.com/search?igu=1&q=${encodeURIComponent(q)}`,
-  },
-  youtube: {
-    name: "YouTube",
-    icon: "Tv",
-    urlTemplate: (q) => `https://www.google.com/search?igu=1&q=site:youtube.com+${encodeURIComponent(q)}`,
-  },
-  duckduckgo: {
-    name: "DuckDuckGo",
-    icon: "Search",
-    urlTemplate: (q) => `https://duckduckgo.com/?q=${encodeURIComponent(q)}`,
-  },
-  github: {
-    name: "GitHub",
-    icon: "GitBranch",
-    urlTemplate: (q) => `https://github.com/search?q=${encodeURIComponent(q)}`,
-  },
-  wikipedia: {
-    name: "Wikipedia",
-    icon: "BookOpen",
-    urlTemplate: (q) => `https://en.m.wikipedia.org/wiki/Special:Search?search=${encodeURIComponent(q)}`,
-  },
-};
+export const GOOGLE_SEARCH_URL = (query: string): string =>
+  `https://www.google.com/search?igu=1&q=${encodeURIComponent(query)}`;
 
 export const CURATED_BOOKMARKS: BookmarkItem[] = [
   {

@@ -219,7 +219,7 @@ export const BrowserNavBar: React.FC<BrowserNavBarProps> = ({
             onFocus={() => setIsFocused(true)}
             onBlur={() => setIsFocused(false)}
             onChange={(e) => setInputValue(e.target.value)}
-            placeholder="Search Google or enter any web address (e.g. youtube.com, google.com)..."
+            placeholder="Search Google or type a URL"
             className="flex-1 bg-transparent text-[#F8F4EC] placeholder-[#F8F4EC]/35 focus:outline-none min-w-0 font-whyte-mono text-[11px]"
           />
 
