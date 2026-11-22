@@ -32,7 +32,9 @@ export const BrowserStatusBar: React.FC<BrowserStatusBarProps> = ({
         <div className="flex items-center space-x-1.5 shrink-0">
           <span className="w-1.5 h-1.5 rounded-full bg-emerald-400 shadow-[0_0_6px_#34d399] animate-pulse" />
           <span className="text-[#ffd27d]/90 font-medium tracking-wide">
-            {isInternal
+            {url.startsWith("temple://youtube")
+              ? "YOUTUBE NATIVE ENGINE"
+              : isInternal
               ? "TEMPLE RUNTIME"
               : useProxy
               ? "TORII PROXY TUNNEL"
@@ -43,7 +45,11 @@ export const BrowserStatusBar: React.FC<BrowserStatusBarProps> = ({
         <span className="text-[#F8F4EC]/20 hidden sm:inline">|</span>
 
         <span className="hidden sm:inline truncate max-w-[200px] text-[#F8F4EC]/40">
-          {isInternal ? "temple://oracle-gateway" : url}
+          {url.startsWith("temple://youtube")
+            ? "https://youtube.com"
+            : isInternal
+            ? "temple://oracle-gateway"
+            : url}
         </span>
       </div>
 

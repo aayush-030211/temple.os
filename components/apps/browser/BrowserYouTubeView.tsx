@@ -1,6 +1,6 @@
 "use client";
 
-import React, { useState } from "react";
+import React, { useState, useEffect } from "react";
 import {
   Search,
   Play,
@@ -9,6 +9,7 @@ import {
   Radio,
   Tv,
   Sparkles,
+  Compass,
 } from "lucide-react";
 import { soundManager } from "@/lib/sound";
 import {
@@ -21,13 +22,28 @@ interface BrowserYouTubeViewProps {
   onNavigate: (url: string) => void;
 }
 
+const CATEGORY_CHIPS = [
+  { label: "All Streams", id: "all" },
+  { label: "Lofi Beats", vid: "jfKfPfyJRdk" },
+  { label: "Synthwave", vid: "4xDzrJKXOOY" },
+  { label: "Temple Ambient", vid: "CFGL_JjM1iA" },
+  { label: "Tokyo Night Drive", vid: "1fueZCTYkpA" },
+  { label: "Zen Meditation", vid: "WPni755-Krg" },
+  { label: "Cyberpunk Rain", vid: "s0WqF5Wd_4U" },
+];
+
 export const BrowserYouTubeView: React.FC<BrowserYouTubeViewProps> = ({
-  initialVideoId = "jfKfPfyJRdk", // Default Lofi Girl stream
+  initialVideoId = "jfKfPfyJRdk",
   onNavigate,
 }) => {
   const [activeVideoId, setActiveVideoId] = useState<string>(initialVideoId);
   const [searchQuery, setSearchQuery] = useState("");
-  const [activeTab, setActiveTab] = useState<"streams" | "player">("player");
+
+  useEffect(() => {
+    if (initialVideoId) {
+      setActiveVideoId(initialVideoId);
+    }
+  }, [initialVideoId]);
 
   const handleSearchSubmit = (e: React.FormEvent) => {
     e.preventDefault();
@@ -39,11 +55,11 @@ export const BrowserYouTubeView: React.FC<BrowserYouTubeViewProps> = ({
     const extractedId = extractYouTubeVideoId(query);
     if (extractedId) {
       setActiveVideoId(extractedId);
-      setActiveTab("player");
+      onNavigate(`temple://youtube?v=${extractedId}`);
       return;
     }
 
-    // Otherwise, redirect to Google YouTube video search or open in new tab
+    // Direct to Google Video Search for YouTube
     const searchUrl = `https://www.google.com/search?igu=1&q=site:youtube.com+${encodeURIComponent(query)}`;
     onNavigate(searchUrl);
   };
@@ -51,7 +67,7 @@ export const BrowserYouTubeView: React.FC<BrowserYouTubeViewProps> = ({
   const handleSelectVideo = (id: string) => {
     soundManager.playClick();
     setActiveVideoId(id);
-    setActiveTab("player");
+    onNavigate(`temple://youtube?v=${id}`);
   };
 
   return (
@@ -61,12 +77,12 @@ export const BrowserYouTubeView: React.FC<BrowserYouTubeViewProps> = ({
         <div className="flex items-center space-x-2.5">
           <div className="flex items-center space-x-1.5 px-2.5 py-1 rounded-full bg-red-600/20 border border-red-500/40 text-red-400 font-whyte-mono text-xs font-semibold">
             <Tv className="w-3.5 h-3.5 text-red-500" />
-            <span>YouTube Web Engine</span>
+            <span>YouTube Engine</span>
           </div>
 
           <div className="hidden sm:flex items-center space-x-1 text-[11px] font-whyte-mono text-[#ffd27d]/80">
             <Radio className="w-3 h-3 text-red-400 animate-pulse" />
-            <span>Native Embedded Stream</span>
+            <span>Live Stream Player</span>
           </div>
         </div>
 
@@ -78,7 +94,7 @@ export const BrowserYouTubeView: React.FC<BrowserYouTubeViewProps> = ({
               type="text"
               value={searchQuery}
               onChange={(e) => setSearchQuery(e.target.value)}
-              placeholder="Paste YouTube URL, video ID, or search..."
+              placeholder="Paste any YouTube video link, ID, or search..."
               className="w-full bg-transparent text-[#F8F4EC] placeholder-[#F8F4EC]/35 focus:outline-none font-whyte-mono text-[11px]"
             />
             <button
@@ -99,6 +115,29 @@ export const BrowserYouTubeView: React.FC<BrowserYouTubeViewProps> = ({
           <span className="hidden md:inline">Open on YouTube</span>
           <ExternalLink className="w-3 h-3" />
         </a>
+      </div>
+
+      {/* Category Filter Chips */}
+      <div className="flex items-center space-x-2 px-4 py-2 border-b border-[rgba(255,210,125,0.1)] overflow-x-auto no-scrollbar shrink-0 bg-[rgba(8,12,22,0.4)]">
+        <Compass className="w-3.5 h-3.5 text-[#ffd27d]/70 mr-1 shrink-0" />
+        {CATEGORY_CHIPS.map((chip) => {
+          const isSelected = chip.vid === activeVideoId;
+          return (
+            <button
+              key={chip.label}
+              onClick={() => {
+                if (chip.vid) handleSelectVideo(chip.vid);
+              }}
+              className={`px-3 py-1 rounded-full text-[10px] font-whyte-mono whitespace-nowrap transition-all border ${
+                isSelected
+                  ? "bg-red-600/30 border-red-500 text-red-300 shadow-[0_0_10px_rgba(239,68,68,0.3)]"
+                  : "bg-white/5 hover:bg-white/10 border-white/10 text-[#F8F4EC]/60 hover:text-[#F8F4EC]"
+              }`}
+            >
+              {chip.label}
+            </button>
+          );
+        })}
       </div>
 
       {/* Main Body */}
@@ -127,7 +166,7 @@ export const BrowserYouTubeView: React.FC<BrowserYouTubeViewProps> = ({
             </span>
           </div>
 
-          <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-3">
+          <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-3 pb-6">
             {YOUTUBE_CURATED_TRACKS.map((track) => {
               const isSelected = track.youtubeId === activeVideoId;
               return (

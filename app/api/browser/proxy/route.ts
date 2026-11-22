@@ -31,6 +31,20 @@ export async function GET(req: NextRequest) {
     );
   }
 
+  // Gracefully handle internal temple:// protocol calls if ever passed to proxy
+  if (urlParam.includes("temple://")) {
+    if (urlParam.includes("youtube")) {
+      return NextResponse.redirect("https://www.youtube-nocookie.com/embed/jfKfPfyJRdk?autoplay=1");
+    }
+    return new NextResponse(
+      `<!DOCTYPE html><html><body style="font-family:sans-serif;background:#0c1220;color:#f8f4ec;padding:2rem;">
+        <h2>Temple Internal Protocol</h2>
+        <p>Internal scheme handled natively by Temple OS.</p>
+      </body></html>`,
+      { status: 200, headers: { "Content-Type": "text/html" } }
+    );
+  }
+
   let parsedUrl: URL;
   try {
     const rawUrl = urlParam.startsWith("http://") || urlParam.startsWith("https://")
@@ -45,6 +59,13 @@ export async function GET(req: NextRequest) {
       </body></html>`,
       { status: 400, headers: { "Content-Type": "text/html" } }
     );
+  }
+
+  // If a YouTube video is requested via proxy, redirect directly to official embed
+  if (parsedUrl.hostname.includes("youtube.com") || parsedUrl.hostname.includes("youtu.be")) {
+    const vid = parsedUrl.searchParams.get("v") || parsedUrl.pathname.split("/").pop() || "jfKfPfyJRdk";
+    const cleanVid = vid.length === 11 ? vid : "jfKfPfyJRdk";
+    return NextResponse.redirect(`https://www.youtube-nocookie.com/embed/${cleanVid}?autoplay=1`);
   }
 
   if (isPrivateHost(parsedUrl.hostname)) {

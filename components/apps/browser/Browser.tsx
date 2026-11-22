@@ -31,10 +31,22 @@ function normalizeWebUrl(inputUrl: string): {
   title: string;
   useProxy: boolean;
 } {
-  const trimmed = inputUrl.trim();
+  let trimmed = inputUrl.trim();
 
-  // 1. Temple internal URLs
-  if (trimmed === DEFAULT_HOME || trimmed === "temple://home") {
+  // Strip accidental http(s):// prefix on temple:// scheme
+  if (trimmed.startsWith("https://temple://")) {
+    trimmed = trimmed.replace("https://", "");
+  } else if (trimmed.startsWith("http://temple://")) {
+    trimmed = trimmed.replace("http://", "");
+  }
+
+  // 1. Temple internal URLs (Home / Gateway)
+  if (
+    trimmed === DEFAULT_HOME ||
+    trimmed === "temple://home" ||
+    trimmed === "temple:" ||
+    trimmed === "temple://"
+  ) {
     return {
       url: DEFAULT_HOME,
       displayUrl: DEFAULT_HOME,
@@ -44,24 +56,40 @@ function normalizeWebUrl(inputUrl: string): {
   }
 
   // 2. YouTube Detection & Web Engine Mapping
+  const isTempleYouTube = trimmed.startsWith("temple://youtube");
   const ytVideoId = extractYouTubeVideoId(trimmed);
-  if (
-    trimmed.includes("youtube.com") ||
-    trimmed.includes("youtu.be") ||
-    trimmed.includes("music.youtube.com") ||
-    trimmed === "youtube" ||
-    trimmed === "yt" ||
-    ytVideoId
-  ) {
-    const targetUrl = ytVideoId
-      ? `temple://youtube?v=${ytVideoId}`
+  const lower = trimmed.toLowerCase();
+  const isYouTubeSite =
+    lower.includes("youtube.com") ||
+    lower.includes("youtu.be") ||
+    lower.includes("music.youtube.com") ||
+    lower === "youtube" ||
+    lower === "yt";
+
+  if (isTempleYouTube || isYouTubeSite || ytVideoId) {
+    let vid = ytVideoId;
+    if (!vid && isTempleYouTube) {
+      try {
+        const queryPart = trimmed.split("?")[1];
+        if (queryPart) {
+          const params = new URLSearchParams(queryPart);
+          vid = params.get("v");
+        }
+      } catch {}
+    }
+
+    const targetUrl = vid
+      ? `temple://youtube?v=${vid}`
       : `temple://youtube`;
+
+    const displayUrl = vid
+      ? `https://www.youtube.com/watch?v=${vid}`
+      : `https://www.youtube.com`;
+
     return {
       url: targetUrl,
-      displayUrl: trimmed.startsWith("http")
-        ? trimmed
-        : `https://${trimmed}`,
-      title: ytVideoId ? "YouTube Stream Player" : "YouTube Engine",
+      displayUrl,
+      title: vid ? "YouTube Player" : "YouTube Engine",
       useProxy: false,
     };
   }
@@ -422,6 +450,7 @@ export default function Browser({ windowId: _windowId }: BrowserProps) {
       <div className="flex-1 relative overflow-hidden bg-[#050810]">
         {isYouTube ? (
           <BrowserYouTubeView
+            key={activeTab.url}
             initialVideoId={
               new URLSearchParams(activeTab.url.split("?")[1] || "").get("v") ||
               "jfKfPfyJRdk"

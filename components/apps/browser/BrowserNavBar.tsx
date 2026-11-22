@@ -70,13 +70,27 @@ export const BrowserNavBar: React.FC<BrowserNavBarProps> = ({
 
   const handleSubmit = (e: React.FormEvent) => {
     e.preventDefault();
-    const query = inputValue.trim();
+    let query = inputValue.trim();
     if (!query) return;
 
     soundManager.playClick();
 
+    // Sanitize any accidental scheme duplication
+    if (query.startsWith("https://temple://")) {
+      query = query.replace("https://", "");
+    } else if (query.startsWith("http://temple://")) {
+      query = query.replace("http://", "");
+    }
+
     if (query.startsWith("temple://")) {
       onNavigate(query);
+      return;
+    }
+
+    // Direct YouTube navigation shortcut
+    const lowerQuery = query.toLowerCase();
+    if (lowerQuery === "youtube" || lowerQuery === "yt") {
+      onNavigate("temple://youtube");
       return;
     }
 

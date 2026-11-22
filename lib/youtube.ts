@@ -33,8 +33,8 @@ export function extractYouTubeVideoId(input: string): string | null {
     return trimmed;
   }
 
-  // Matching music.youtube.com or www.youtube.com or youtu.be
-  const regExp = /(?:youtube\.com\/(?:[^\/]+\/.+\/|(?:v|e(?:mbed)?)\/|.*[?&]v=)|music\.youtube\.com\/watch\?v=|youtu\.be\/)([^"&?\/\s]{11})/;
+  // Matching music.youtube.com, www.youtube.com, youtu.be, /watch, /embed, /shorts, or temple://youtube?v=
+  const regExp = /(?:youtube\.com\/(?:[^\/]+\/.+\/|(?:v|e(?:mbed)?|shorts)\/|.*[?&]v=)|music\.youtube\.com\/watch\?v=|youtu\.be\/|temple:\/\/youtube\?v=)([^"&?\/\s]{11})/;
   const match = trimmed.match(regExp);
   return match && match[1] ? match[1] : null;
 }
