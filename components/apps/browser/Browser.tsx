@@ -401,7 +401,7 @@ export default function Browser({ windowId: _windowId }: BrowserProps) {
     : activeTab.url;
 
   return (
-    <div className="w-full h-full flex flex-col bg-[#050810] text-[#F8F4EC] select-none relative overflow-hidden font-whyte">
+    <div className="w-full h-full flex flex-col bg-[#ecdcbc] text-[#2e2515] select-none relative overflow-hidden font-sans">
       {/* 1. Browser Tab Strip */}
       <BrowserTabBar
         tabs={tabs}
@@ -441,13 +441,13 @@ export default function Browser({ windowId: _windowId }: BrowserProps) {
 
       {/* Loading Progress Bar */}
       {activeTab.isLoading && (
-        <div className="w-full bg-[rgba(255,210,125,0.12)] h-0.5 overflow-hidden">
-          <div className="h-full bg-gradient-to-r from-[#ffd27d] via-[#af50ff] to-[#ffd27d] animate-pulse w-3/4 shadow-[0_0_8px_#ffd27d]" />
+        <div className="w-full bg-[#d9caa6] h-0.5 overflow-hidden">
+          <div className="h-full bg-gradient-to-r from-[#a8621f] via-[#96551b] to-[#a8621f] animate-pulse w-3/4 shadow-[0_0_8px_rgba(168,98,31,0.5)]" />
         </div>
       )}
 
       {/* 4. Main Viewport Area */}
-      <div className="flex-1 relative overflow-hidden bg-[#050810]">
+      <div className="flex-1 relative overflow-hidden bg-[#ecdcbc]">
         {isYouTube ? (
           <BrowserYouTubeView
             key={activeTab.url}
@@ -466,7 +466,7 @@ export default function Browser({ windowId: _windowId }: BrowserProps) {
             onOpenExternal={handleOpenExternal}
           />
         ) : (
-          <div className="w-full h-full relative bg-[#050810] overflow-hidden">
+          <div className="w-full h-full relative bg-[#fdf1d6] overflow-hidden">
             <iframe
               key={`${activeTab.url}-${iframeReloadKey}`}
               src={iframeSrc}
@@ -476,26 +476,26 @@ export default function Browser({ windowId: _windowId }: BrowserProps) {
               style={{
                 zoom: `${(activeTab.zoom || 100) / 100}`,
               }}
-              className="w-full h-full border-0 bg-[#0c1220]"
+              className="w-full h-full border-0 bg-[#fdf1d6]"
             />
 
             {/* Non-intrusive Helper Floating Bar for External Sites */}
-            <div className="absolute bottom-2.5 right-3 z-20 flex items-center space-x-2.5 bg-[rgba(10,15,28,0.92)] backdrop-blur-md px-3.5 py-1.5 rounded-full border border-[rgba(255,210,125,0.25)] shadow-[0_10px_30px_rgba(0,0,0,0.85)] text-[10px] font-whyte-mono text-[#F8F4EC]/85">
-              <span className="flex items-center space-x-1 text-[#ffd27d]">
-                <Shield className="w-3 h-3 text-[#ffd27d] drop-shadow-[0_0_6px_rgba(255,210,125,0.5)]" />
-                <span>{activeTab.useProxy ? "Proxy Route" : "Direct Connection"}</span>
+            <div className="absolute bottom-2.5 right-3 z-20 flex items-center space-x-2.5 bg-[#fdf8e8] border border-[#c2b18c] px-3.5 py-1.5 rounded-full shadow-[0_4px_16px_rgba(70,58,40,0.15)] text-[10px] font-whyte-mono text-[#3f3520]">
+              <span className="flex items-center space-x-1 text-[#a8621f]">
+                <Shield className="w-3 h-3 text-[#a8621f]" />
+                <span className="font-semibold">{activeTab.useProxy ? "Proxy Route" : "Direct Connection"}</span>
               </span>
-              <span className="text-[#F8F4EC]/25">|</span>
+              <span className="text-[#8b7c5c]/40">|</span>
               <button
                 onClick={handleToggleProxy}
-                className="hover:text-[#ffd27d] transition-colors"
+                className="hover:text-[#a8621f] transition-colors"
               >
                 {activeTab.useProxy ? "Switch to Direct" : "Switch to Proxy"}
               </button>
-              <span className="text-[#F8F4EC]/25">|</span>
+              <span className="text-[#8b7c5c]/40">|</span>
               <button
                 onClick={handleOpenExternal}
-                className="flex items-center space-x-1 hover:text-[#ffd27d] transition-colors"
+                className="flex items-center space-x-1 hover:text-[#a8621f] transition-colors"
               >
                 <span>Pop Out</span>
                 <ExternalLink className="w-2.5 h-2.5" />

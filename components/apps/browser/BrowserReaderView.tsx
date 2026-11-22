@@ -69,28 +69,28 @@ export const BrowserReaderView: React.FC<BrowserReaderViewProps> = ({
   }[fontSize];
 
   return (
-    <div className="w-full h-full bg-[radial-gradient(ellipse_at_top,_var(--tw-gradient-stops))] from-[rgba(18,24,44,0.92)] via-[rgba(8,12,22,0.98)] to-[#050810] text-[#F8F4EC] p-6 sm:p-10 overflow-y-auto font-whyte select-text">
+    <div className="w-full h-full bg-[#fdf1d6] text-[#2e2515] p-6 sm:p-10 overflow-y-auto font-serif select-text">
       {/* Top Floating Control Bar */}
-      <div className="max-w-2xl mx-auto flex items-center justify-between pb-4 border-b border-[rgba(255,210,125,0.22)] mb-8 select-none">
-        <div className="flex items-center space-x-2 text-xs font-whyte-mono text-[#ffd27d]">
-          <BookOpen className="w-4 h-4 drop-shadow-[0_0_6px_rgba(255,210,125,0.6)]" />
-          <span>Oracle Reader Mode</span>
+      <div className="max-w-2xl mx-auto flex items-center justify-between pb-4 border-b border-[#c2b18c] mb-8 select-none font-sans">
+        <div className="flex items-center space-x-2 text-xs font-whyte-mono text-[#a8621f] font-semibold">
+          <BookOpen className="w-4 h-4" />
+          <span>Towers Reader Edition</span>
         </div>
 
         <div className="flex items-center space-x-2">
           {/* Typography Zoom */}
-          <div className="flex items-center space-x-1 bg-white/5 border border-white/10 rounded-full px-2 py-0.5 text-xs">
+          <div className="flex items-center space-x-1 bg-[#f0e6cc] border border-[#ddceac] rounded-full px-2 py-0.5 text-xs text-[#3f3520]">
             <button
               onClick={() => {
                 soundManager.playClick();
                 setFontSize(fontSize === "lg" ? "base" : "sm");
               }}
               title="Decrease font size"
-              className="px-1 text-[#F8F4EC]/60 hover:text-[#ffd27d] transition-colors"
+              className="px-1 hover:text-[#a8621f] transition-colors"
             >
               A-
             </button>
-            <span className="text-[#ffd27d] font-whyte-mono text-[10px] px-1 uppercase">
+            <span className="text-[#a8621f] font-whyte-mono text-[10px] px-1 uppercase font-bold">
               {fontSize}
             </span>
             <button
@@ -99,7 +99,7 @@ export const BrowserReaderView: React.FC<BrowserReaderViewProps> = ({
                 setFontSize(fontSize === "sm" ? "base" : "lg");
               }}
               title="Increase font size"
-              className="px-1 text-[#F8F4EC]/60 hover:text-[#ffd27d] transition-colors"
+              className="px-1 hover:text-[#a8621f] transition-colors"
             >
               A+
             </button>
@@ -111,7 +111,7 @@ export const BrowserReaderView: React.FC<BrowserReaderViewProps> = ({
               onOpenExternal();
             }}
             title="Open original page in new tab"
-            className="flex items-center space-x-1 px-3 py-1 rounded-full bg-white/5 hover:bg-white/10 text-xs text-[#F8F4EC]/70 hover:text-[#F8F4EC] border border-white/10 transition-colors"
+            className="flex items-center space-x-1 px-3 py-1 rounded-full bg-[#f0e6cc] hover:bg-[#ebd9b6] text-xs text-[#3f3520] hover:text-[#a8621f] border border-[#ddceac] transition-colors"
           >
             <ExternalLink className="w-3.5 h-3.5" />
             <span>Original</span>
@@ -123,7 +123,7 @@ export const BrowserReaderView: React.FC<BrowserReaderViewProps> = ({
               onClose();
             }}
             title="Exit Reader View"
-            className="p-1.5 rounded-full bg-[rgba(255,210,125,0.15)] hover:bg-[rgba(255,210,125,0.3)] border border-[rgba(255,210,125,0.3)] text-[#ffd27d] transition-colors"
+            className="p-1.5 rounded-full bg-[#f0e6cc] hover:bg-[#ebd9b6] border border-[#ddceac] text-[#a8621f] transition-colors"
           >
             <X className="w-4 h-4" />
           </button>
@@ -131,22 +131,22 @@ export const BrowserReaderView: React.FC<BrowserReaderViewProps> = ({
       </div>
 
       {loading && (
-        <div className="max-w-2xl mx-auto py-24 flex flex-col items-center justify-center space-y-3 select-none">
-          <Loader2 className="w-7 h-7 text-[#ffd27d] animate-spin drop-shadow-[0_0_10px_rgba(255,210,125,0.6)]" />
-          <p className="text-xs font-whyte-mono text-[#ffd27d]/80">
-            Synthesizing distraction-free editorial content...
+        <div className="max-w-2xl mx-auto py-24 flex flex-col items-center justify-center space-y-3 select-none font-sans">
+          <Loader2 className="w-7 h-7 text-[#a8621f] animate-spin" />
+          <p className="text-xs font-whyte-mono text-[#8b7c5c]">
+            Transcribing article onto washi parchment...
           </p>
         </div>
       )}
 
       {error && (
-        <div className="max-w-2xl mx-auto py-16 text-center space-y-4 select-none">
-          <div className="p-4 rounded-2xl bg-red-500/10 border border-red-500/30 text-red-300 text-xs font-whyte-mono">
+        <div className="max-w-2xl mx-auto py-16 text-center space-y-4 select-none font-sans">
+          <div className="p-4 rounded-xl bg-red-500/10 border border-red-500/30 text-red-700 text-xs font-whyte-mono">
             {error}
           </div>
           <button
             onClick={onClose}
-            className="px-5 py-2 rounded-full bg-[rgba(255,210,125,0.2)] hover:bg-[rgba(255,210,125,0.35)] border border-[rgba(255,210,125,0.4)] text-xs text-[#ffd27d] font-medium transition-all"
+            className="px-5 py-2 rounded-full bg-[#332a17] hover:bg-[#a8621f] text-xs text-[#f6eed8] font-medium transition-all"
           >
             Return to Standard View
           </button>

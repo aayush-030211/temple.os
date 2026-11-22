@@ -71,35 +71,35 @@ export const BrowserYouTubeView: React.FC<BrowserYouTubeViewProps> = ({
   };
 
   return (
-    <div className="w-full h-full bg-[#060913] text-[#F8F4EC] flex flex-col font-whyte overflow-y-auto select-none">
-      {/* YouTube Dark Glass Header */}
-      <div className="px-4 py-2.5 bg-[rgba(10,14,26,0.92)] border-b border-[rgba(255,210,125,0.18)] flex items-center justify-between backdrop-blur-md shrink-0">
+    <div className="w-full h-full bg-[#ecdcbc] text-[#2e2515] flex flex-col font-sans overflow-y-auto select-none">
+      {/* YouTube Washi Paper Header */}
+      <div className="px-4 py-2.5 bg-[#f7e5c6] border-b border-[#c2b18c] flex items-center justify-between shadow-sm shrink-0">
         <div className="flex items-center space-x-2.5">
-          <div className="flex items-center space-x-1.5 px-2.5 py-1 rounded-full bg-red-600/20 border border-red-500/40 text-red-400 font-whyte-mono text-xs font-semibold">
-            <Tv className="w-3.5 h-3.5 text-red-500" />
+          <div className="flex items-center space-x-1.5 px-3 py-1 rounded-md bg-[#332a17] text-[#f6eed8] font-whyte-mono text-xs font-semibold shadow-sm">
+            <Tv className="w-3.5 h-3.5 text-[#a8621f]" />
             <span>YouTube Engine</span>
           </div>
 
-          <div className="hidden sm:flex items-center space-x-1 text-[11px] font-whyte-mono text-[#ffd27d]/80">
-            <Radio className="w-3 h-3 text-red-400 animate-pulse" />
-            <span>Live Stream Player</span>
+          <div className="hidden sm:flex items-center space-x-1 text-[11px] font-whyte-mono text-[#8b7c5c]">
+            <Radio className="w-3 h-3 text-[#a8621f] animate-pulse" />
+            <span>Towers Stream View</span>
           </div>
         </div>
 
         {/* Video Search & Direct ID Bar */}
         <form onSubmit={handleSearchSubmit} className="flex-1 max-w-md mx-3">
-          <div className="relative flex items-center bg-[rgba(6,9,18,0.85)] border border-[rgba(255,210,125,0.25)] focus-within:border-red-500/80 rounded-full px-3 py-1 text-xs">
-            <Search className="w-3.5 h-3.5 text-[#ffd27d]/70 mr-2 shrink-0" />
+          <div className="relative flex items-center bg-[#fdf8e8] border border-[#c2b18c] focus-within:border-[#a8621f] rounded-full px-3 py-1 text-xs shadow-inner">
+            <Search className="w-3.5 h-3.5 text-[#8b7c5c] mr-2 shrink-0" />
             <input
               type="text"
               value={searchQuery}
               onChange={(e) => setSearchQuery(e.target.value)}
               placeholder="Paste any YouTube video link, ID, or search..."
-              className="w-full bg-transparent text-[#F8F4EC] placeholder-[#F8F4EC]/35 focus:outline-none font-whyte-mono text-[11px]"
+              className="w-full bg-transparent text-[#2e2515] placeholder-[#8b7c5c]/60 focus:outline-none font-whyte-mono text-[11px]"
             />
             <button
               type="submit"
-              className="px-2.5 py-0.5 rounded-full bg-red-600/30 hover:bg-red-600/50 text-red-300 text-[10px] font-medium transition-colors shrink-0"
+              className="px-3 py-0.5 rounded-full bg-[#332a17] hover:bg-[#a8621f] text-[#f6eed8] text-[10px] font-medium transition-colors shrink-0 shadow-sm"
             >
               Play
             </button>
@@ -110,7 +110,7 @@ export const BrowserYouTubeView: React.FC<BrowserYouTubeViewProps> = ({
           href={`https://www.youtube.com/watch?v=${activeVideoId}`}
           target="_blank"
           rel="noopener noreferrer"
-          className="flex items-center space-x-1 px-2.5 py-1 rounded-full bg-white/5 hover:bg-white/10 text-xs text-[#F8F4EC]/70 hover:text-[#ffd27d] transition-colors shrink-0"
+          className="flex items-center space-x-1 px-2.5 py-1 rounded-md bg-[#fdf8e8] hover:bg-[#f0e6cc] border border-[#c2b18c] text-xs text-[#3f3520] hover:text-[#a8621f] transition-colors shrink-0 shadow-sm"
         >
           <span className="hidden md:inline">Open on YouTube</span>
           <ExternalLink className="w-3 h-3" />
@@ -118,8 +118,8 @@ export const BrowserYouTubeView: React.FC<BrowserYouTubeViewProps> = ({
       </div>
 
       {/* Category Filter Chips */}
-      <div className="flex items-center space-x-2 px-4 py-2 border-b border-[rgba(255,210,125,0.1)] overflow-x-auto no-scrollbar shrink-0 bg-[rgba(8,12,22,0.4)]">
-        <Compass className="w-3.5 h-3.5 text-[#ffd27d]/70 mr-1 shrink-0" />
+      <div className="flex items-center space-x-2 px-4 py-2 border-b border-[#c2b18c] overflow-x-auto no-scrollbar shrink-0 bg-[#ebd9b6]">
+        <Compass className="w-3.5 h-3.5 text-[#8b7c5c] mr-1 shrink-0" />
         {CATEGORY_CHIPS.map((chip) => {
           const isSelected = chip.vid === activeVideoId;
           return (
@@ -128,10 +128,10 @@ export const BrowserYouTubeView: React.FC<BrowserYouTubeViewProps> = ({
               onClick={() => {
                 if (chip.vid) handleSelectVideo(chip.vid);
               }}
-              className={`px-3 py-1 rounded-full text-[10px] font-whyte-mono whitespace-nowrap transition-all border ${
+              className={`px-3 py-1 rounded-md text-[10px] font-whyte-mono whitespace-nowrap transition-all border ${
                 isSelected
-                  ? "bg-red-600/30 border-red-500 text-red-300 shadow-[0_0_10px_rgba(239,68,68,0.3)]"
-                  : "bg-white/5 hover:bg-white/10 border-white/10 text-[#F8F4EC]/60 hover:text-[#F8F4EC]"
+                  ? "bg-[#332a17] border-[#2e2515] text-[#f6eed8] shadow-sm font-semibold"
+                  : "bg-gradient-to-b from-[#fdf8e8] to-[#f0e6cc] hover:from-[#ffffff] hover:to-[#fdf1d6] border-[#ddceac] text-[#3f3520] hover:text-[#a8621f]"
               }`}
             >
               {chip.label}
@@ -143,7 +143,7 @@ export const BrowserYouTubeView: React.FC<BrowserYouTubeViewProps> = ({
       {/* Main Body */}
       <div className="flex-1 flex flex-col p-4 space-y-4 max-w-5xl mx-auto w-full">
         {/* Active Embedded Player */}
-        <div className="w-full aspect-video bg-black rounded-2xl overflow-hidden border border-[rgba(255,210,125,0.25)] shadow-[0_10px_40px_rgba(0,0,0,0.8),0_0_20px_rgba(255,210,125,0.12)]">
+        <div className="w-full aspect-video bg-[#2e2515] rounded-2xl overflow-hidden border-2 border-[#c2b18c] shadow-[0_8px_30px_rgba(46,37,21,0.15)]">
           <iframe
             key={activeVideoId}
             src={`https://www.youtube-nocookie.com/embed/${activeVideoId}?autoplay=1&rel=0&modestbranding=1&enablejsapi=1`}
@@ -156,13 +156,13 @@ export const BrowserYouTubeView: React.FC<BrowserYouTubeViewProps> = ({
 
         {/* Curated Channel Streams & Featured */}
         <div className="space-y-3 pt-2">
-          <div className="flex items-center justify-between border-b border-[rgba(255,210,125,0.15)] pb-2">
-            <div className="flex items-center space-x-2 text-xs font-whyte-mono uppercase text-[#ffd27d] tracking-wider">
-              <Sparkles className="w-3.5 h-3.5 text-[#ffd27d]" />
+          <div className="flex items-center justify-between border-b border-[#c2b18c] pb-2">
+            <div className="flex items-center space-x-2 text-xs font-whyte-mono uppercase text-[#a8621f] font-semibold tracking-wider">
+              <Sparkles className="w-3.5 h-3.5 text-[#a8621f]" />
               <span>Trending Synthwave & Ambient 24/7 Live Streams</span>
             </div>
-            <span className="text-[10px] font-whyte-mono text-[#F8F4EC]/50">
-              Click any video to play instantly
+            <span className="text-[10px] font-whyte-mono text-[#8b7c5c]">
+              Click any stream to play
             </span>
           </div>
 
@@ -175,26 +175,26 @@ export const BrowserYouTubeView: React.FC<BrowserYouTubeViewProps> = ({
                   onClick={() => track.youtubeId && handleSelectVideo(track.youtubeId)}
                   className={`group relative p-2.5 rounded-xl border cursor-pointer transition-all flex space-x-3 items-center ${
                     isSelected
-                      ? "bg-[rgba(255,210,125,0.15)] border-[#ffd27d] shadow-[0_0_15px_rgba(255,210,125,0.2)]"
-                      : "bg-[rgba(12,18,34,0.6)] hover:bg-[rgba(16,24,44,0.85)] border-[rgba(255,210,125,0.15)] hover:border-[#ffd27d]/60"
+                      ? "bg-[#fdf1d6] border-[#a8621f] shadow-[0_2px_8px_rgba(168,98,31,0.15)]"
+                      : "bg-gradient-to-b from-[#fdf8e8] to-[#f0e6cc] hover:from-[#ffffff] hover:to-[#fdf1d6] border-[#ddceac] hover:border-[#a8621f] shadow-sm"
                   }`}
                 >
-                  <div className="relative w-20 h-14 rounded-lg overflow-hidden shrink-0 bg-black/60">
+                  <div className="relative w-20 h-14 rounded-lg overflow-hidden shrink-0 bg-[#2e2515]">
                     <img
                       src={track.cover}
                       alt={track.title}
                       className="w-full h-full object-cover group-hover:scale-105 transition-transform"
                     />
-                    <div className="absolute inset-0 bg-black/30 flex items-center justify-center opacity-0 group-hover:opacity-100 transition-opacity">
-                      <Play className="w-5 h-5 text-[#ffd27d] fill-[#ffd27d]" />
+                    <div className="absolute inset-0 bg-[#2e2515]/30 flex items-center justify-center opacity-0 group-hover:opacity-100 transition-opacity">
+                      <Play className="w-5 h-5 text-[#f6eed8] fill-[#f6eed8]" />
                     </div>
                   </div>
 
                   <div className="min-w-0 flex-1">
-                    <div className="text-xs font-medium text-[#F8F4EC] group-hover:text-[#ffd27d] transition-colors truncate">
+                    <div className="text-xs font-semibold text-[#2e2515] group-hover:text-[#a8621f] transition-colors truncate">
                       {track.title}
                     </div>
-                    <div className="text-[10px] text-[#F8F4EC]/50 font-whyte-mono truncate mt-0.5">
+                    <div className="text-[10px] text-[#8b7c5c] font-whyte-mono truncate mt-0.5">
                       {track.artist}
                     </div>
                   </div>

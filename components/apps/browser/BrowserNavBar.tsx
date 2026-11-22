@@ -139,7 +139,7 @@ export const BrowserNavBar: React.FC<BrowserNavBarProps> = ({
   }
 
   return (
-    <div className="flex items-center space-x-2 px-3 py-2 bg-[rgba(8,12,22,0.92)] border-b border-[rgba(255,210,125,0.18)] text-[#F8F4EC] select-none backdrop-blur-md">
+    <div className="flex items-center space-x-2 px-3 py-2 bg-[#f7e5c6] border-b border-[#c2b18c] text-[#2e2515] select-none shadow-[0_1px_3px_rgba(46,37,21,0.04)]">
       {/* Navigation Controls */}
       <div className="flex items-center space-x-1 shrink-0">
         <button
@@ -149,7 +149,7 @@ export const BrowserNavBar: React.FC<BrowserNavBarProps> = ({
           }}
           disabled={!canGoBack}
           title="Back"
-          className="p-1.5 rounded-lg text-[#F8F4EC]/70 hover:text-[#ffd27d] hover:bg-[rgba(255,210,125,0.12)] border border-transparent hover:border-[rgba(255,210,125,0.2)] disabled:opacity-25 disabled:pointer-events-none transition-all"
+          className="p-1.5 rounded-md text-[#3f3520] hover:text-[#a8621f] hover:bg-[#ebd9b6] border border-transparent hover:border-[#c2b18c] disabled:opacity-25 disabled:pointer-events-none transition-all"
         >
           <ArrowLeft className="w-4 h-4" />
         </button>
@@ -161,7 +161,7 @@ export const BrowserNavBar: React.FC<BrowserNavBarProps> = ({
           }}
           disabled={!canGoForward}
           title="Forward"
-          className="p-1.5 rounded-lg text-[#F8F4EC]/70 hover:text-[#ffd27d] hover:bg-[rgba(255,210,125,0.12)] border border-transparent hover:border-[rgba(255,210,125,0.2)] disabled:opacity-25 disabled:pointer-events-none transition-all"
+          className="p-1.5 rounded-md text-[#3f3520] hover:text-[#a8621f] hover:bg-[#ebd9b6] border border-transparent hover:border-[#c2b18c] disabled:opacity-25 disabled:pointer-events-none transition-all"
         >
           <ArrowRight className="w-4 h-4" />
         </button>
@@ -172,9 +172,9 @@ export const BrowserNavBar: React.FC<BrowserNavBarProps> = ({
             onReload();
           }}
           title="Reload"
-          className="p-1.5 rounded-lg text-[#F8F4EC]/70 hover:text-[#ffd27d] hover:bg-[rgba(255,210,125,0.12)] border border-transparent hover:border-[rgba(255,210,125,0.2)] transition-all"
+          className="p-1.5 rounded-md text-[#3f3520] hover:text-[#a8621f] hover:bg-[#ebd9b6] border border-transparent hover:border-[#c2b18c] transition-all"
         >
-          <RotateCw className={`w-4 h-4 ${isLoading ? "animate-spin text-[#ffd27d]" : ""}`} />
+          <RotateCw className={`w-4 h-4 ${isLoading ? "animate-spin text-[#a8621f]" : ""}`} />
         </button>
 
         <button
@@ -182,8 +182,8 @@ export const BrowserNavBar: React.FC<BrowserNavBarProps> = ({
             soundManager.playClick();
             onGoHome();
           }}
-          title="Home Portal (temple://home)"
-          className="p-1.5 rounded-lg text-[#F8F4EC]/70 hover:text-[#ffd27d] hover:bg-[rgba(255,210,125,0.12)] border border-transparent hover:border-[rgba(255,210,125,0.2)] transition-all"
+          title="Home (temple://home)"
+          className="p-1.5 rounded-md text-[#3f3520] hover:text-[#a8621f] hover:bg-[#ebd9b6] border border-transparent hover:border-[#c2b18c] transition-all"
         >
           <Home className="w-4 h-4" />
         </button>
@@ -192,35 +192,35 @@ export const BrowserNavBar: React.FC<BrowserNavBarProps> = ({
       {/* Omnibox Address & Search Bar */}
       <form onSubmit={handleSubmit} className="flex-1 min-w-0">
         <div
-          className={`relative flex items-center w-full bg-[rgba(6,9,18,0.95)] border rounded-full px-3.5 py-1.5 text-xs font-whyte transition-all duration-200 shadow-[inset_0_1px_4px_rgba(0,0,0,0.8)] ${
+          className={`relative flex items-center w-full bg-[#fdf8e8] border rounded-full px-3.5 py-1.5 text-xs font-whyte transition-all duration-200 shadow-[inset_0_1px_2px_rgba(46,37,21,0.06)] ${
             isFocused
-              ? "border-[#ffd27d] ring-2 ring-[#ffd27d]/20 shadow-[0_0_15px_rgba(255,210,125,0.2)]"
-              : "border-[rgba(255,210,125,0.25)] hover:border-[rgba(255,210,125,0.45)]"
+              ? "border-[#a8621f] ring-2 ring-[#a8621f]/20 shadow-[0_0_12px_rgba(168,98,31,0.15)]"
+              : "border-[#c2b18c] hover:border-[#8b7c5c]"
           }`}
         >
           {/* Security & Protocol Chip */}
           <div className="flex items-center space-x-1.5 mr-2 shrink-0">
             {isInternal && !url.startsWith("temple://youtube") ? (
               <span
-                title="Temple Sacred Protocol"
-                className="flex items-center space-x-1 px-2 py-0.5 rounded-full bg-[rgba(255,210,125,0.15)] border border-[rgba(255,210,125,0.3)] text-[#ffd27d] text-[10px] font-whyte-mono font-medium"
+                title="Towers Construction Study Protocol"
+                className="flex items-center space-x-1 px-2 py-0.5 rounded-full bg-[#f0e6cc] border border-[#ddceac] text-[#a8621f] text-[10px] font-whyte-mono font-semibold"
               >
-                <Sparkles className="w-3 h-3 text-[#ffd27d]" />
-                <span className="hidden sm:inline">TEMPLE</span>
+                <Sparkles className="w-3 h-3 text-[#a8621f]" />
+                <span className="hidden sm:inline">TOWERS</span>
               </span>
             ) : (
               <span
                 title="Secure Connection"
-                className="flex items-center space-x-1 px-2 py-0.5 rounded-full bg-emerald-500/10 border border-emerald-500/30 text-emerald-400 text-[10px] font-whyte-mono font-medium"
+                className="flex items-center space-x-1 px-2 py-0.5 rounded-full bg-[#e8f2e6] border border-[#b8d4b3] text-[#2c6e2e] text-[10px] font-whyte-mono font-medium"
               >
-                <Lock className="w-3 h-3 text-emerald-400" />
+                <Lock className="w-3 h-3 text-[#2c6e2e]" />
                 <span className="hidden sm:inline">HTTPS</span>
               </span>
             )}
 
             {/* Clean Domain Pill when not editing */}
             {!isFocused && domain && (
-              <span className="hidden md:inline-block px-2 py-0.5 rounded-full bg-white/5 border border-white/10 text-[#ffd27d]/90 font-whyte-mono text-[10px]">
+              <span className="hidden md:inline-block px-2 py-0.5 rounded-full bg-[#f0e6cc] border border-[#ddceac] text-[#3f3520] font-whyte-mono text-[10px]">
                 {domain}
               </span>
             )}
@@ -234,7 +234,7 @@ export const BrowserNavBar: React.FC<BrowserNavBarProps> = ({
             onBlur={() => setIsFocused(false)}
             onChange={(e) => setInputValue(e.target.value)}
             placeholder="Search Google or type a URL"
-            className="flex-1 bg-transparent text-[#F8F4EC] placeholder-[#F8F4EC]/35 focus:outline-none min-w-0 font-whyte-mono text-[11px]"
+            className="flex-1 bg-transparent text-[#2e2515] placeholder-[#8b7c5c]/60 focus:outline-none min-w-0 font-whyte-mono text-[11px]"
           />
 
           {/* Right Action Icons in Omnibox */}
@@ -244,10 +244,10 @@ export const BrowserNavBar: React.FC<BrowserNavBarProps> = ({
               type="button"
               onClick={handleCopyUrl}
               title={copied ? "Copied!" : "Copy URL to clipboard"}
-              className="p-1 rounded-md text-[#F8F4EC]/40 hover:text-[#ffd27d] hover:bg-white/5 transition-colors"
+              className="p-1 rounded-md text-[#8b7c5c] hover:text-[#a8621f] hover:bg-[#f0e6cc] transition-colors"
             >
               {copied ? (
-                <Check className="w-3.5 h-3.5 text-emerald-400" />
+                <Check className="w-3.5 h-3.5 text-emerald-600" />
               ) : (
                 <Copy className="w-3.5 h-3.5" />
               )}
@@ -263,14 +263,14 @@ export const BrowserNavBar: React.FC<BrowserNavBarProps> = ({
               title={isBookmarked ? "Remove Bookmark" : "Bookmark this page"}
               className={`p-1 rounded-md transition-colors ${
                 isBookmarked
-                  ? "text-[#ffd27d]"
-                  : "text-[#F8F4EC]/40 hover:text-[#ffd27d]"
+                  ? "text-[#a8621f]"
+                  : "text-[#8b7c5c] hover:text-[#a8621f]"
               }`}
             >
               <Star
                 className={`w-3.5 h-3.5 ${
                   isBookmarked
-                    ? "fill-[#ffd27d] drop-shadow-[0_0_8px_rgba(255,210,125,0.7)]"
+                    ? "fill-[#a8621f] text-[#a8621f] drop-shadow-[0_0_4px_rgba(168,98,31,0.5)]"
                     : ""
                 }`}
               />
@@ -287,8 +287,8 @@ export const BrowserNavBar: React.FC<BrowserNavBarProps> = ({
                 title={isReaderMode ? "Exit Reader Mode" : "Reader Mode (Distraction-Free)"}
                 className={`flex items-center space-x-1 px-2 py-0.5 rounded-full transition-all text-[10px] font-whyte-mono ${
                   isReaderMode
-                    ? "text-[#ffd27d] bg-[rgba(255,210,125,0.25)] border border-[rgba(255,210,125,0.45)] shadow-[0_0_10px_rgba(255,210,125,0.25)]"
-                    : "text-[#F8F4EC]/40 hover:text-[#ffd27d] hover:bg-white/5"
+                    ? "text-[#a8621f] bg-[#f0e6cc] border border-[#a8621f] shadow-sm font-semibold"
+                    : "text-[#8b7c5c] hover:text-[#2e2515] hover:bg-[#f0e6cc]"
                 }`}
               >
                 <BookOpen className="w-3.5 h-3.5" />
@@ -315,11 +315,11 @@ export const BrowserNavBar: React.FC<BrowserNavBarProps> = ({
             }
             className={`flex items-center space-x-1.5 px-2.5 py-1 rounded-full text-[10px] font-whyte-mono uppercase transition-all border ${
               useProxy
-                ? "bg-[rgba(255,210,125,0.15)] border-[rgba(255,210,125,0.4)] text-[#ffd27d] shadow-[0_0_12px_rgba(255,210,125,0.18)]"
-                : "bg-white/5 border-white/10 text-[#F8F4EC]/50 hover:text-[#F8F4EC]"
+                ? "bg-[#f0e6cc] border-[#a8621f] text-[#a8621f] font-semibold shadow-sm"
+                : "bg-[#ebd9b6] border-[#c2b18c] text-[#8b7c5c] hover:text-[#2e2515]"
             }`}
           >
-            <Shield className="w-3 h-3 text-[#ffd27d]" />
+            <Shield className="w-3 h-3 text-[#a8621f]" />
             <span className="hidden sm:inline">{useProxy ? "Proxy" : "Direct"}</span>
           </button>
         )}
@@ -331,7 +331,7 @@ export const BrowserNavBar: React.FC<BrowserNavBarProps> = ({
             onOpenExternal();
           }}
           title="Pop out in native browser window"
-          className="p-1.5 rounded-lg text-[#F8F4EC]/70 hover:text-[#ffd27d] hover:bg-[rgba(255,210,125,0.12)] border border-transparent hover:border-[rgba(255,210,125,0.2)] transition-all"
+          className="p-1.5 rounded-md text-[#3f3520] hover:text-[#a8621f] hover:bg-[#ebd9b6] border border-transparent hover:border-[#c2b18c] transition-all"
         >
           <ExternalLink className="w-4 h-4" />
         </button>
@@ -343,7 +343,7 @@ export const BrowserNavBar: React.FC<BrowserNavBarProps> = ({
             onOpenHistory();
           }}
           title="Browsing History & Bookmarks"
-          className="p-1.5 rounded-lg text-[#F8F4EC]/70 hover:text-[#ffd27d] hover:bg-[rgba(255,210,125,0.12)] border border-transparent hover:border-[rgba(255,210,125,0.2)] transition-all"
+          className="p-1.5 rounded-md text-[#3f3520] hover:text-[#a8621f] hover:bg-[#ebd9b6] border border-transparent hover:border-[#c2b18c] transition-all"
         >
           <Clock className="w-4 h-4" />
         </button>
