@@ -21,7 +21,7 @@ export const BrowserTabBar: React.FC<BrowserTabBarProps> = ({
   onNewTab,
 }) => {
   return (
-    <div className="flex items-center space-x-1 px-3 pt-2 bg-[rgba(10,16,28,0.7)] border-b border-[rgba(255,210,125,0.15)] overflow-x-auto no-scrollbar select-none">
+    <div className="flex items-center space-x-1.5 px-3 pt-2 bg-[rgba(8,12,22,0.88)] border-b border-[rgba(255,210,125,0.18)] overflow-x-auto no-scrollbar select-none">
       <div className="flex items-center space-x-1.5 flex-1 min-w-0">
         {tabs.map((tab) => {
           const isActive = tab.id === activeTabId;
@@ -32,10 +32,10 @@ export const BrowserTabBar: React.FC<BrowserTabBarProps> = ({
                 soundManager.playClick();
                 onSelectTab(tab.id);
               }}
-              className={`group relative flex items-center space-x-2 px-3 py-1.5 max-w-[200px] min-w-[120px] rounded-t-[10px] text-xs font-whyte cursor-pointer transition-all border-t border-x ${
+              className={`group relative flex items-center space-x-2 px-3.5 py-1.5 max-w-[210px] min-w-[125px] rounded-t-[12px] text-xs font-whyte cursor-pointer transition-all border-t border-x ${
                 isActive
-                  ? "bg-[rgba(22,32,54,0.85)] border-[rgba(255,210,125,0.3)] text-[#F8F4EC] shadow-[0_-2px_10px_rgba(0,0,0,0.3)]"
-                  : "bg-[rgba(16,24,42,0.4)] border-transparent text-[#F8F4EC]/60 hover:text-[#F8F4EC] hover:bg-[rgba(20,28,48,0.6)]"
+                  ? "bg-[rgba(14,20,36,0.95)] border-[rgba(255,210,125,0.4)] text-[#F8F4EC] shadow-[inset_0_1.5px_0_0_#ffd27d,0_-2px_12px_rgba(0,0,0,0.5)]"
+                  : "bg-[rgba(12,17,29,0.5)] border-transparent text-[#F8F4EC]/60 hover:text-[#F8F4EC] hover:bg-[rgba(16,24,42,0.7)] hover:border-[rgba(255,210,125,0.2)]"
               }`}
             >
               {tab.isLoading ? (
@@ -43,7 +43,9 @@ export const BrowserTabBar: React.FC<BrowserTabBarProps> = ({
               ) : (
                 <Globe
                   className={`w-3.5 h-3.5 shrink-0 ${
-                    isActive ? "text-[#ffd27d]" : "text-[#F8F4EC]/40"
+                    isActive
+                      ? "text-[#ffd27d] drop-shadow-[0_0_6px_rgba(255,210,125,0.6)]"
+                      : "text-[#F8F4EC]/40"
                   }`}
                 />
               )}
@@ -56,7 +58,7 @@ export const BrowserTabBar: React.FC<BrowserTabBarProps> = ({
                 <button
                   onClick={(e) => onCloseTab(tab.id, e)}
                   title="Close tab"
-                  className="opacity-0 group-hover:opacity-100 hover:bg-[rgba(255,210,125,0.2)] text-[#F8F4EC]/70 hover:text-[#ffd27d] p-0.5 rounded-md transition-opacity shrink-0"
+                  className="opacity-0 group-hover:opacity-100 hover:bg-[rgba(255,210,125,0.2)] text-[#F8F4EC]/70 hover:text-[#ffd27d] p-0.5 rounded-md transition-all shrink-0"
                 >
                   <X className="w-3 h-3" />
                 </button>
@@ -72,7 +74,7 @@ export const BrowserTabBar: React.FC<BrowserTabBarProps> = ({
             onNewTab();
           }}
           title="Open new tab"
-          className="p-1.5 rounded-lg text-[#F8F4EC]/60 hover:text-[#ffd27d] hover:bg-[rgba(255,210,125,0.15)] transition-colors shrink-0"
+          className="p-1.5 rounded-lg text-[#ffd27d]/70 hover:text-[#ffd27d] hover:bg-[rgba(255,210,125,0.15)] border border-transparent hover:border-[rgba(255,210,125,0.25)] transition-all shrink-0"
         >
           <Plus className="w-3.5 h-3.5" />
         </button>

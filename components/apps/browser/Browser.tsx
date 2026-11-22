@@ -1,6 +1,6 @@
 "use client";
 
-import React, { useState, useEffect, useRef } from "react";
+import React, { useState, useEffect } from "react";
 import {
   BrowserTab,
   BookmarkItem,
@@ -14,7 +14,7 @@ import { BrowserStartPage } from "./BrowserStartPage";
 import { BrowserReaderView } from "./BrowserReaderView";
 import { BrowserHistoryModal } from "./BrowserHistoryModal";
 import { soundManager } from "@/lib/sound";
-import { Shield, ExternalLink, RefreshCw } from "lucide-react";
+import { Shield, ExternalLink } from "lucide-react";
 
 interface BrowserProps {
   windowId?: string;
@@ -296,7 +296,7 @@ export default function Browser({ windowId: _windowId }: BrowserProps) {
       )}
 
       {/* 4. Main Viewport Area */}
-      <div className="flex-1 relative overflow-hidden bg-[#090e1a]">
+      <div className="flex-1 relative overflow-hidden bg-[#070a12]">
         {isInternal ? (
           <BrowserStartPage onNavigate={handleNavigate} />
         ) : activeTab.isReaderMode ? (
@@ -306,30 +306,30 @@ export default function Browser({ windowId: _windowId }: BrowserProps) {
             onOpenExternal={handleOpenExternal}
           />
         ) : (
-          <div className="w-full h-full relative">
+          <div className="w-full h-full relative bg-[#070a12]">
             <iframe
               key={`${activeTab.url}-${iframeReloadKey}`}
               src={iframeSrc}
               title={activeTab.title}
               sandbox="allow-scripts allow-same-origin allow-forms allow-popups allow-modals"
               onLoad={() => updateActiveTab({ isLoading: false })}
-              className="w-full h-full border-0 bg-white"
+              className="w-full h-full border-0 bg-[#0c1220]"
             />
 
             {/* Non-intrusive Helper Floating Bar for External Sites */}
-            <div className="absolute bottom-2 right-3 z-20 flex items-center space-x-2 bg-[rgba(10,16,28,0.85)] backdrop-blur-md px-3 py-1.5 rounded-full border border-[rgba(255,210,125,0.25)] shadow-xl text-[10px] font-whyte-mono text-[#F8F4EC]/80">
+            <div className="absolute bottom-2.5 right-3 z-20 flex items-center space-x-2.5 bg-[rgba(10,16,28,0.92)] backdrop-blur-md px-3.5 py-1.5 rounded-full border border-[rgba(255,210,125,0.3)] shadow-[0_10px_30px_rgba(0,0,0,0.8)] text-[10px] font-whyte-mono text-[#F8F4EC]/85">
               <span className="flex items-center space-x-1 text-[#ffd27d]">
-                <Shield className="w-3 h-3 text-[#ffd27d]" />
-                <span>{activeTab.useProxy ? "Proxy Route Active" : "Direct Mode"}</span>
+                <Shield className="w-3 h-3 text-[#ffd27d] drop-shadow-[0_0_6px_rgba(255,210,125,0.5)]" />
+                <span>{activeTab.useProxy ? "Proxy Active" : "Direct Mode"}</span>
               </span>
-              <span className="text-[#F8F4EC]/30">|</span>
+              <span className="text-[#F8F4EC]/25">|</span>
               <button
                 onClick={handleToggleProxy}
                 className="hover:text-[#ffd27d] transition-colors"
               >
                 {activeTab.useProxy ? "Switch to Direct" : "Switch to Proxy"}
               </button>
-              <span className="text-[#F8F4EC]/30">|</span>
+              <span className="text-[#F8F4EC]/25">|</span>
               <button
                 onClick={handleOpenExternal}
                 className="flex items-center space-x-1 hover:text-[#ffd27d] transition-colors"

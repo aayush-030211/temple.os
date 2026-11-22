@@ -70,17 +70,15 @@ export const BrowserNavBar: React.FC<BrowserNavBarProps> = ({
 
     soundManager.playClick();
 
-    // Check if internal scheme
     if (query.startsWith("temple://")) {
       onNavigate(query);
       return;
     }
 
-    // Check if domain or URL
     if (
       query.startsWith("http://") ||
       query.startsWith("https://") ||
-      query.includes(".") && !query.includes(" ")
+      (query.includes(".") && !query.includes(" "))
     ) {
       const finalUrl =
         query.startsWith("http://") || query.startsWith("https://")
@@ -88,7 +86,6 @@ export const BrowserNavBar: React.FC<BrowserNavBarProps> = ({
           : `https://${query}`;
       onNavigate(finalUrl);
     } else {
-      // Search via DuckDuckGo
       const searchUrl = `https://duckduckgo.com/?q=${encodeURIComponent(query)}`;
       onNavigate(searchUrl);
     }
@@ -97,7 +94,7 @@ export const BrowserNavBar: React.FC<BrowserNavBarProps> = ({
   const isInternal = url.startsWith("temple://");
 
   return (
-    <div className="flex items-center space-x-2 px-3 py-2 bg-[rgba(16,24,42,0.65)] border-b border-[rgba(255,210,125,0.15)] text-[#F8F4EC] select-none">
+    <div className="flex items-center space-x-2 px-3 py-2 bg-[rgba(10,15,28,0.85)] border-b border-[rgba(255,210,125,0.18)] text-[#F8F4EC] select-none backdrop-blur-md">
       {/* Navigation Controls */}
       <div className="flex items-center space-x-1 shrink-0">
         <button
@@ -107,7 +104,7 @@ export const BrowserNavBar: React.FC<BrowserNavBarProps> = ({
           }}
           disabled={!canGoBack}
           title="Back"
-          className="p-1.5 rounded-lg text-[#F8F4EC]/70 hover:text-[#ffd27d] hover:bg-[rgba(255,210,125,0.15)] disabled:opacity-30 disabled:pointer-events-none transition-colors"
+          className="p-1.5 rounded-lg text-[#F8F4EC]/70 hover:text-[#ffd27d] hover:bg-[rgba(255,210,125,0.12)] border border-transparent hover:border-[rgba(255,210,125,0.2)] disabled:opacity-25 disabled:pointer-events-none transition-all"
         >
           <ArrowLeft className="w-4 h-4" />
         </button>
@@ -119,7 +116,7 @@ export const BrowserNavBar: React.FC<BrowserNavBarProps> = ({
           }}
           disabled={!canGoForward}
           title="Forward"
-          className="p-1.5 rounded-lg text-[#F8F4EC]/70 hover:text-[#ffd27d] hover:bg-[rgba(255,210,125,0.15)] disabled:opacity-30 disabled:pointer-events-none transition-colors"
+          className="p-1.5 rounded-lg text-[#F8F4EC]/70 hover:text-[#ffd27d] hover:bg-[rgba(255,210,125,0.12)] border border-transparent hover:border-[rgba(255,210,125,0.2)] disabled:opacity-25 disabled:pointer-events-none transition-all"
         >
           <ArrowRight className="w-4 h-4" />
         </button>
@@ -130,7 +127,7 @@ export const BrowserNavBar: React.FC<BrowserNavBarProps> = ({
             onReload();
           }}
           title="Reload"
-          className="p-1.5 rounded-lg text-[#F8F4EC]/70 hover:text-[#ffd27d] hover:bg-[rgba(255,210,125,0.15)] transition-colors"
+          className="p-1.5 rounded-lg text-[#F8F4EC]/70 hover:text-[#ffd27d] hover:bg-[rgba(255,210,125,0.12)] border border-transparent hover:border-[rgba(255,210,125,0.2)] transition-all"
         >
           <RotateCw className={`w-4 h-4 ${isLoading ? "animate-spin text-[#ffd27d]" : ""}`} />
         </button>
@@ -141,7 +138,7 @@ export const BrowserNavBar: React.FC<BrowserNavBarProps> = ({
             onGoHome();
           }}
           title="Home Portal (temple://home)"
-          className="p-1.5 rounded-lg text-[#F8F4EC]/70 hover:text-[#ffd27d] hover:bg-[rgba(255,210,125,0.15)] transition-colors"
+          className="p-1.5 rounded-lg text-[#F8F4EC]/70 hover:text-[#ffd27d] hover:bg-[rgba(255,210,125,0.12)] border border-transparent hover:border-[rgba(255,210,125,0.2)] transition-all"
         >
           <Home className="w-4 h-4" />
         </button>
@@ -149,12 +146,12 @@ export const BrowserNavBar: React.FC<BrowserNavBarProps> = ({
 
       {/* Omnibox Address & Search Bar */}
       <form onSubmit={handleSubmit} className="flex-1 min-w-0">
-        <div className="relative flex items-center w-full bg-[rgba(10,16,28,0.7)] border border-[rgba(255,210,125,0.25)] focus-within:border-[#ffd27d] rounded-full px-3.5 py-1.5 text-xs font-whyte transition-all shadow-inner">
+        <div className="relative flex items-center w-full bg-[rgba(6,9,18,0.85)] border border-[rgba(255,210,125,0.25)] focus-within:border-[#ffd27d] focus-within:ring-2 focus-within:ring-[rgba(255,210,125,0.2)] rounded-full px-3.5 py-1.5 text-xs font-whyte transition-all shadow-[inset_0_1px_3px_rgba(0,0,0,0.6)]">
           {/* Security Icon */}
           <div className="mr-2 shrink-0">
             {isInternal ? (
               <span title="Temple Internal Protocol" className="flex items-center text-[#ffd27d]">
-                <Sparkles className="w-3.5 h-3.5" />
+                <Sparkles className="w-3.5 h-3.5 drop-shadow-[0_0_6px_rgba(255,210,125,0.5)]" />
               </span>
             ) : (
               <span title="Secure Connection" className="flex items-center text-emerald-400">
@@ -167,7 +164,7 @@ export const BrowserNavBar: React.FC<BrowserNavBarProps> = ({
             type="text"
             value={inputValue}
             onChange={(e) => setInputValue(e.target.value)}
-            placeholder="Search with DuckDuckGo or enter web address..."
+            placeholder="Search DuckDuckGo or enter web address..."
             className="flex-1 bg-transparent text-[#F8F4EC] placeholder-[#F8F4EC]/35 focus:outline-none min-w-0 font-whyte-mono text-[11px]"
           />
 
@@ -187,7 +184,7 @@ export const BrowserNavBar: React.FC<BrowserNavBarProps> = ({
                   : "text-[#F8F4EC]/40 hover:text-[#ffd27d]"
               }`}
             >
-              <Star className={`w-3.5 h-3.5 ${isBookmarked ? "fill-[#ffd27d]" : ""}`} />
+              <Star className={`w-3.5 h-3.5 ${isBookmarked ? "fill-[#ffd27d] drop-shadow-[0_0_6px_rgba(255,210,125,0.6)]" : ""}`} />
             </button>
 
             {/* Reader Mode Toggle (for external sites) */}
@@ -213,7 +210,7 @@ export const BrowserNavBar: React.FC<BrowserNavBarProps> = ({
       </form>
 
       {/* Auxiliary Browser Actions */}
-      <div className="flex items-center space-x-1 shrink-0">
+      <div className="flex items-center space-x-1.5 shrink-0">
         {/* Proxy Mode Toggle */}
         {!isInternal && (
           <button
@@ -223,13 +220,13 @@ export const BrowserNavBar: React.FC<BrowserNavBarProps> = ({
             }}
             title={
               useProxy
-                ? "Proxy Mode Active (Bypasses iframe restrictions / X-Frame-Options)"
+                ? "Proxy Active (Bypasses iframe restrictions / X-Frame-Options)"
                 : "Direct Mode (May be blocked by sites requiring X-Frame-Options)"
             }
-            className={`flex items-center space-x-1 px-2 py-1 rounded-md text-[10px] font-whyte-mono uppercase transition-colors border ${
+            className={`flex items-center space-x-1 px-2.5 py-1 rounded-full text-[10px] font-whyte-mono uppercase transition-all border ${
               useProxy
-                ? "bg-amber-500/15 border-amber-500/40 text-[#ffd27d]"
-                : "bg-white/5 border-white/10 text-[#F8F4EC]/60 hover:text-[#F8F4EC]"
+                ? "bg-[rgba(255,210,125,0.15)] border-[rgba(255,210,125,0.45)] text-[#ffd27d] shadow-[0_0_10px_rgba(255,210,125,0.15)]"
+                : "bg-white/5 border-white/10 text-[#F8F4EC]/50 hover:text-[#F8F4EC]"
             }`}
           >
             <Shield className="w-3 h-3 text-[#ffd27d]" />
@@ -245,7 +242,7 @@ export const BrowserNavBar: React.FC<BrowserNavBarProps> = ({
               onOpenExternal();
             }}
             title="Open in System Browser"
-            className="p-1.5 rounded-lg text-[#F8F4EC]/70 hover:text-[#ffd27d] hover:bg-[rgba(255,210,125,0.15)] transition-colors"
+            className="p-1.5 rounded-lg text-[#F8F4EC]/70 hover:text-[#ffd27d] hover:bg-[rgba(255,210,125,0.12)] border border-transparent hover:border-[rgba(255,210,125,0.2)] transition-all"
           >
             <ExternalLink className="w-4 h-4" />
           </button>
@@ -258,7 +255,7 @@ export const BrowserNavBar: React.FC<BrowserNavBarProps> = ({
             onOpenHistory();
           }}
           title="Browsing History"
-          className="p-1.5 rounded-lg text-[#F8F4EC]/70 hover:text-[#ffd27d] hover:bg-[rgba(255,210,125,0.15)] transition-colors"
+          className="p-1.5 rounded-lg text-[#F8F4EC]/70 hover:text-[#ffd27d] hover:bg-[rgba(255,210,125,0.12)] border border-transparent hover:border-[rgba(255,210,125,0.2)] transition-all"
         >
           <Clock className="w-4 h-4" />
         </button>

@@ -85,6 +85,14 @@ export async function GET(req: NextRequest) {
 
       // Ensure base tag is present for relative assets
       const baseTag = `<base href="${targetUrlString}">`;
+      const darkScrollbars = `
+        <style>
+          ::-webkit-scrollbar { width: 6px; height: 6px; }
+          ::-webkit-scrollbar-track { background: #080c16; }
+          ::-webkit-scrollbar-thumb { background: rgba(255, 210, 125, 0.35); border-radius: 3px; }
+          ::-webkit-scrollbar-thumb:hover { background: rgba(255, 210, 125, 0.65); }
+        </style>
+      `;
       const interceptScript = `
         <script>
           (function() {
@@ -107,9 +115,9 @@ export async function GET(req: NextRequest) {
       `;
 
       if (/<head[^>]*>/i.test(html)) {
-        html = html.replace(/<head[^>]*>/i, `$&${baseTag}${interceptScript}`);
+        html = html.replace(/<head[^>]*>/i, `$&${baseTag}${darkScrollbars}${interceptScript}`);
       } else {
-        html = `${baseTag}${interceptScript}${html}`;
+        html = `${baseTag}${darkScrollbars}${interceptScript}${html}`;
       }
 
       return new NextResponse(html, {
