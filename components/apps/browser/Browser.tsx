@@ -10,17 +10,125 @@ import {
 import { BrowserTabBar } from "./BrowserTabBar";
 import { BrowserNavBar } from "./BrowserNavBar";
 import { BrowserBookmarksBar } from "./BrowserBookmarksBar";
+import { BrowserStatusBar } from "./BrowserStatusBar";
 import { BrowserStartPage } from "./BrowserStartPage";
 import { BrowserReaderView } from "./BrowserReaderView";
 import { BrowserHistoryModal } from "./BrowserHistoryModal";
+import { BrowserYouTubeView } from "./BrowserYouTubeView";
 import { soundManager } from "@/lib/sound";
-import { Shield, ExternalLink } from "lucide-react";
+import { extractYouTubeVideoId } from "@/lib/youtube";
+import { Shield, ExternalLink, RefreshCw, AlertTriangle } from "lucide-react";
 
 interface BrowserProps {
   windowId?: string;
 }
 
 const DEFAULT_HOME = "temple://home";
+
+function normalizeWebUrl(inputUrl: string): {
+  url: string;
+  displayUrl: string;
+  title: string;
+  useProxy: boolean;
+} {
+  const trimmed = inputUrl.trim();
+
+  // 1. Temple internal URLs
+  if (trimmed === DEFAULT_HOME || trimmed === "temple://home") {
+    return {
+      url: DEFAULT_HOME,
+      displayUrl: DEFAULT_HOME,
+      title: "Temple Gateway",
+      useProxy: false,
+    };
+  }
+
+  // 2. YouTube Detection & Web Engine Mapping
+  const ytVideoId = extractYouTubeVideoId(trimmed);
+  if (
+    trimmed.includes("youtube.com") ||
+    trimmed.includes("youtu.be") ||
+    trimmed.includes("music.youtube.com") ||
+    trimmed === "youtube" ||
+    trimmed === "yt" ||
+    ytVideoId
+  ) {
+    const targetUrl = ytVideoId
+      ? `temple://youtube?v=${ytVideoId}`
+      : `temple://youtube`;
+    return {
+      url: targetUrl,
+      displayUrl: trimmed.startsWith("http")
+        ? trimmed
+        : `https://${trimmed}`,
+      title: ytVideoId ? "YouTube Stream Player" : "YouTube Engine",
+      useProxy: false,
+    };
+  }
+
+  // 3. Google Detection & Iframe Embed Handling
+  if (
+    trimmed === "google.com" ||
+    trimmed === "www.google.com" ||
+    trimmed === "google" ||
+    trimmed.startsWith("https://www.google.com") ||
+    trimmed.startsWith("http://www.google.com") ||
+    trimmed.startsWith("https://google.com") ||
+    trimmed.startsWith("http://google.com")
+  ) {
+    let clean = trimmed.startsWith("http") ? trimmed : `https://${trimmed}`;
+    if (trimmed === "google" || trimmed === "google.com" || trimmed === "www.google.com") {
+      clean = "https://www.google.com/webhp?igu=1";
+    }
+    try {
+      const u = new URL(clean);
+      if (!u.searchParams.has("igu")) {
+        u.searchParams.set("igu", "1");
+      }
+      return {
+        url: u.toString(),
+        displayUrl: "https://www.google.com",
+        title: "Google Search",
+        useProxy: false, // Google allows igu=1 in direct iframe
+      };
+    } catch {
+      return {
+        url: "https://www.google.com/webhp?igu=1",
+        displayUrl: "https://www.google.com",
+        title: "Google Search",
+        useProxy: false,
+      };
+    }
+  }
+
+  // 4. Other Standard Web URLs
+  let finalUrl = trimmed;
+  if (!finalUrl.startsWith("http://") && !finalUrl.startsWith("https://")) {
+    finalUrl = `https://${finalUrl}`;
+  }
+
+  let title = "Web Page";
+  try {
+    const u = new URL(finalUrl);
+    title = u.hostname.replace(/^www\./, "");
+  } catch {
+    title = finalUrl;
+  }
+
+  // Wikipedia, DevDocs, Three.js, CodePen work great in direct mode
+  const isDirectFriendly =
+    finalUrl.includes("wikipedia.org") ||
+    finalUrl.includes("threejs.org") ||
+    finalUrl.includes("devdocs.io") ||
+    finalUrl.includes("codepen.io");
+
+  return {
+    url: finalUrl,
+    displayUrl: finalUrl,
+    title,
+    useProxy: !isDirectFriendly,
+  };
+}
 
 export default function Browser({ windowId: _windowId }: BrowserProps) {
   // Initialize first tab
@@ -34,7 +142,8 @@ export default function Browser({ windowId: _windowId }: BrowserProps) {
       historyIndex: 0,
       isLoading: false,
       isReaderMode: false,
-      useProxy: true,
+      useProxy: false,
+      zoom: 100,
     },
   ]);
   const [activeTabId, setActiveTabId] = useState<string>("tab-initial");
@@ -54,9 +163,7 @@ export default function Browser({ windowId: _windowId }: BrowserProps) {
       if (savedHist) {
         setHistory(JSON.parse(savedHist));
       }
-    } catch {
-      // LocalStorage unavailable
-    }
+    } catch {}
   }, []);
 
   const activeTab = tabs.find((t) => t.id === activeTabId) || tabs[0];
@@ -67,44 +174,32 @@ export default function Browser({ windowId: _windowId }: BrowserProps) {
     );
   };
 
-  const handleNavigate = (newUrl: string) => {
+  const handleNavigate = (rawInputUrl: string) => {
     soundManager.playClick();
-    const isInternal = newUrl.startsWith("temple://");
-
-    // Clean display title
-    let pageTitle = "New Page";
-    try {
-      if (isInternal) {
-        pageTitle = newUrl === DEFAULT_HOME ? "Temple Gateway" : "Temple System";
-      } else {
-        const u = new URL(newUrl);
-        pageTitle = u.hostname.replace("www.", "");
-      }
-    } catch {
-      pageTitle = newUrl;
-    }
+    const normalized = normalizeWebUrl(rawInputUrl);
 
     // Update tab state
     const newHistory = [
       ...activeTab.history.slice(0, activeTab.historyIndex + 1),
-      newUrl,
+      normalized.url,
     ];
 
     updateActiveTab({
-      url: newUrl,
-      displayUrl: newUrl,
-      title: pageTitle,
+      url: normalized.url,
+      displayUrl: normalized.displayUrl,
+      title: normalized.title,
+      useProxy: normalized.useProxy,
       history: newHistory,
       historyIndex: newHistory.length - 1,
-      isLoading: !isInternal,
+      isLoading: !normalized.url.startsWith("temple://"),
       isReaderMode: false,
     });
 
     // Record history
     const histEntry: HistoryItem = {
       id: `${Date.now()}-${Math.random()}`,
-      title: pageTitle,
-      url: newUrl,
+      title: normalized.title,
+      url: normalized.displayUrl,
       timestamp: Date.now(),
     };
     const updatedHistory = [histEntry, ...history].slice(0, 100);
@@ -114,14 +209,14 @@ export default function Browser({ windowId: _windowId }: BrowserProps) {
     } catch {}
 
     // Simulated load finish for iframe
-    if (!isInternal) {
+    if (!normalized.url.startsWith("temple://")) {
       setTimeout(() => {
         setTabs((prev) =>
           prev.map((tab) =>
             tab.id === activeTab.id ? { ...tab, isLoading: false } : tab
           )
         );
-      }, 1200);
+      }, 1400);
     }
   };
 
@@ -129,9 +224,12 @@ export default function Browser({ windowId: _windowId }: BrowserProps) {
     if (activeTab.historyIndex > 0) {
       const prevIndex = activeTab.historyIndex - 1;
       const targetUrl = activeTab.history[prevIndex];
+      const normalized = normalizeWebUrl(targetUrl);
       updateActiveTab({
-        url: targetUrl,
-        displayUrl: targetUrl,
+        url: normalized.url,
+        displayUrl: normalized.displayUrl,
+        title: normalized.title,
+        useProxy: normalized.useProxy,
         historyIndex: prevIndex,
         isLoading: !targetUrl.startsWith("temple://"),
       });
@@ -142,9 +240,12 @@ export default function Browser({ windowId: _windowId }: BrowserProps) {
     if (activeTab.historyIndex < activeTab.history.length - 1) {
       const nextIndex = activeTab.historyIndex + 1;
       const targetUrl = activeTab.history[nextIndex];
+      const normalized = normalizeWebUrl(targetUrl);
       updateActiveTab({
-        url: targetUrl,
-        displayUrl: targetUrl,
+        url: normalized.url,
+        displayUrl: normalized.displayUrl,
+        title: normalized.title,
+        useProxy: normalized.useProxy,
         historyIndex: nextIndex,
         isLoading: !targetUrl.startsWith("temple://"),
       });
@@ -175,7 +276,8 @@ export default function Browser({ windowId: _windowId }: BrowserProps) {
       historyIndex: 0,
       isLoading: false,
       isReaderMode: false,
-      useProxy: true,
+      useProxy: false,
+      zoom: 100,
     };
     setTabs((prev) => [...prev, newTabObj]);
     setActiveTabId(newId);
@@ -230,8 +332,11 @@ export default function Browser({ windowId: _windowId }: BrowserProps) {
   };
 
   const handleOpenExternal = () => {
-    if (activeTab.url && !activeTab.url.startsWith("temple://")) {
-      window.open(activeTab.url, "_blank", "noopener,noreferrer");
+    const externalUrl = activeTab.url.startsWith("temple://")
+      ? activeTab.displayUrl
+      : activeTab.url;
+    if (externalUrl && !externalUrl.startsWith("temple://")) {
+      window.open(externalUrl, "_blank", "noopener,noreferrer");
     }
   };
 
@@ -243,14 +348,32 @@ export default function Browser({ windowId: _windowId }: BrowserProps) {
     soundManager.playSubmitConfirm();
   };
 
+  // Zoom handlers
+  const handleZoomIn = () => {
+    const nextZoom = Math.min(150, (activeTab.zoom || 100) + 10);
+    updateActiveTab({ zoom: nextZoom });
+  };
+
+  const handleZoomOut = () => {
+    const nextZoom = Math.max(70, (activeTab.zoom || 100) - 10);
+    updateActiveTab({ zoom: nextZoom });
+  };
+
+  const handleResetZoom = () => {
+    updateActiveTab({ zoom: 100 });
+  };
+
   // Determine iframe source
-  const isInternal = activeTab.url.startsWith("temple://");
+  const isYouTube = activeTab.url.startsWith("temple://youtube");
+  const isHome = activeTab.url === DEFAULT_HOME;
+  const isInternal = isHome || isYouTube;
+
   const iframeSrc = activeTab.useProxy
     ? `/api/browser/proxy?url=${encodeURIComponent(activeTab.url)}`
     : activeTab.url;
 
   return (
-    <div className="w-full h-full flex flex-col bg-[#070b14] text-[#F8F4EC] select-none relative overflow-hidden">
+    <div className="w-full h-full flex flex-col bg-[#050810] text-[#F8F4EC] select-none relative overflow-hidden font-whyte">
       {/* 1. Browser Tab Strip */}
       <BrowserTabBar
         tabs={tabs}
@@ -290,14 +413,22 @@ export default function Browser({ windowId: _windowId }: BrowserProps) {
 
       {/* Loading Progress Bar */}
       {activeTab.isLoading && (
-        <div className="w-full bg-[rgba(255,210,125,0.15)] h-0.5 overflow-hidden">
-          <div className="h-full bg-gradient-to-r from-[#ffd27d] via-[#af50ff] to-[#ffd27d] animate-pulse w-2/3" />
+        <div className="w-full bg-[rgba(255,210,125,0.12)] h-0.5 overflow-hidden">
+          <div className="h-full bg-gradient-to-r from-[#ffd27d] via-[#af50ff] to-[#ffd27d] animate-pulse w-3/4 shadow-[0_0_8px_#ffd27d]" />
         </div>
       )}
 
       {/* 4. Main Viewport Area */}
-      <div className="flex-1 relative overflow-hidden bg-[#070a12]">
-        {isInternal ? (
+      <div className="flex-1 relative overflow-hidden bg-[#050810]">
+        {isYouTube ? (
+          <BrowserYouTubeView
+            initialVideoId={
+              new URLSearchParams(activeTab.url.split("?")[1] || "").get("v") ||
+              "jfKfPfyJRdk"
+            }
+            onNavigate={handleNavigate}
+          />
+        ) : isHome ? (
           <BrowserStartPage onNavigate={handleNavigate} />
         ) : activeTab.isReaderMode ? (
           <BrowserReaderView
@@ -306,21 +437,24 @@ export default function Browser({ windowId: _windowId }: BrowserProps) {
             onOpenExternal={handleOpenExternal}
           />
         ) : (
-          <div className="w-full h-full relative bg-[#070a12]">
+          <div className="w-full h-full relative bg-[#050810] overflow-hidden">
             <iframe
               key={`${activeTab.url}-${iframeReloadKey}`}
               src={iframeSrc}
               title={activeTab.title}
-              sandbox="allow-scripts allow-same-origin allow-forms allow-popups allow-modals"
+              sandbox="allow-scripts allow-same-origin allow-forms allow-popups allow-modals allow-downloads"
               onLoad={() => updateActiveTab({ isLoading: false })}
+              style={{
+                zoom: `${(activeTab.zoom || 100) / 100}`,
+              }}
               className="w-full h-full border-0 bg-[#0c1220]"
             />
 
             {/* Non-intrusive Helper Floating Bar for External Sites */}
-            <div className="absolute bottom-2.5 right-3 z-20 flex items-center space-x-2.5 bg-[rgba(10,16,28,0.92)] backdrop-blur-md px-3.5 py-1.5 rounded-full border border-[rgba(255,210,125,0.3)] shadow-[0_10px_30px_rgba(0,0,0,0.8)] text-[10px] font-whyte-mono text-[#F8F4EC]/85">
+            <div className="absolute bottom-2.5 right-3 z-20 flex items-center space-x-2.5 bg-[rgba(10,15,28,0.92)] backdrop-blur-md px-3.5 py-1.5 rounded-full border border-[rgba(255,210,125,0.25)] shadow-[0_10px_30px_rgba(0,0,0,0.85)] text-[10px] font-whyte-mono text-[#F8F4EC]/85">
               <span className="flex items-center space-x-1 text-[#ffd27d]">
                 <Shield className="w-3 h-3 text-[#ffd27d] drop-shadow-[0_0_6px_rgba(255,210,125,0.5)]" />
-                <span>{activeTab.useProxy ? "Proxy Active" : "Direct Mode"}</span>
+                <span>{activeTab.useProxy ? "Proxy Route" : "Direct Connection"}</span>
               </span>
               <span className="text-[#F8F4EC]/25">|</span>
               <button
@@ -342,7 +476,18 @@ export default function Browser({ windowId: _windowId }: BrowserProps) {
         )}
       </div>
 
-      {/* 5. History / Bookmarks Drawer */}
+      {/* 5. Browser Telemetry Status Bar */}
+      <BrowserStatusBar
+        url={activeTab.url}
+        useProxy={activeTab.useProxy}
+        zoom={activeTab.zoom || 100}
+        onZoomIn={handleZoomIn}
+        onZoomOut={handleZoomOut}
+        onResetZoom={handleResetZoom}
+        onOpenExternal={handleOpenExternal}
+      />
+
+      {/* 6. History / Bookmarks Drawer */}
       {isHistoryOpen && (
         <BrowserHistoryModal
           history={history}

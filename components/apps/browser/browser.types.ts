@@ -8,7 +8,9 @@ export interface BrowserTab {
   isLoading: boolean;
   isReaderMode: boolean;
   useProxy: boolean;
+  zoom: number; // e.g. 100, 110, 90
   favicon?: string;
+  loadDurationMs?: number;
 }
 
 export interface BookmarkItem {
@@ -18,6 +20,7 @@ export interface BookmarkItem {
   category: "curated" | "user";
   iconName?: string;
   description?: string;
+  badge?: string;
 }
 
 export interface HistoryItem {
@@ -27,6 +30,39 @@ export interface HistoryItem {
   timestamp: number;
 }
 
+export type SearchEngine = "google" | "youtube" | "duckduckgo" | "github" | "wikipedia";
+
+export const SEARCH_ENGINES: Record<
+  SearchEngine,
+  { name: string; icon: string; urlTemplate: (q: string) => string }
+> = {
+  google: {
+    name: "Google",
+    icon: "Globe",
+    urlTemplate: (q) => `https://www.google.com/search?igu=1&q=${encodeURIComponent(q)}`,
+  },
+  youtube: {
+    name: "YouTube",
+    icon: "Tv",
+    urlTemplate: (q) => `https://www.google.com/search?igu=1&q=site:youtube.com+${encodeURIComponent(q)}`,
+  },
+  duckduckgo: {
+    name: "DuckDuckGo",
+    icon: "Search",
+    urlTemplate: (q) => `https://duckduckgo.com/?q=${encodeURIComponent(q)}`,
+  },
+  github: {
+    name: "GitHub",
+    icon: "GitBranch",
+    urlTemplate: (q) => `https://github.com/search?q=${encodeURIComponent(q)}`,
+  },
+  wikipedia: {
+    name: "Wikipedia",
+    icon: "BookOpen",
+    urlTemplate: (q) => `https://en.m.wikipedia.org/wiki/Special:Search?search=${encodeURIComponent(q)}`,
+  },
+};
+
 export const CURATED_BOOKMARKS: BookmarkItem[] = [
   {
     id: "portal",
@@ -35,14 +71,25 @@ export const CURATED_BOOKMARKS: BookmarkItem[] = [
     category: "curated",
     iconName: "Globe",
     description: "Temple Cyber Portal & Live Sandbox",
+    badge: "Core",
   },
   {
-    id: "hackernews",
-    title: "Hacker News",
-    url: "https://news.ycombinator.com",
+    id: "google",
+    title: "Google",
+    url: "https://www.google.com/webhp?igu=1",
     category: "curated",
-    iconName: "Terminal",
-    description: "Computer science and technology discussions",
+    iconName: "Search",
+    description: "Google Global Web Search",
+    badge: "Search",
+  },
+  {
+    id: "youtube",
+    title: "YouTube",
+    url: "temple://youtube",
+    category: "curated",
+    iconName: "Tv",
+    description: "Native YouTube Streams & Player",
+    badge: "Video",
   },
   {
     id: "wikipedia",
@@ -50,15 +97,17 @@ export const CURATED_BOOKMARKS: BookmarkItem[] = [
     url: "https://en.m.wikipedia.org",
     category: "curated",
     iconName: "BookOpen",
-    description: "The free online encyclopedia (mobile optimized)",
+    description: "Global open encyclopedia (mobile optimized)",
+    badge: "Wiki",
   },
   {
-    id: "duckduckgo",
-    title: "DuckDuckGo",
-    url: "https://duckduckgo.com",
+    id: "hackernews",
+    title: "Hacker News",
+    url: "https://news.ycombinator.com",
     category: "curated",
-    iconName: "Search",
-    description: "Privacy-focused global web search",
+    iconName: "Terminal",
+    description: "Computer science and systems discussions",
+    badge: "News",
   },
   {
     id: "threejs",
@@ -66,7 +115,8 @@ export const CURATED_BOOKMARKS: BookmarkItem[] = [
     url: "https://threejs.org/docs",
     category: "curated",
     iconName: "Boxes",
-    description: "Interactive 3D WebGL library documentation",
+    description: "Interactive 3D WebGL library API documentation",
+    badge: "3D",
   },
   {
     id: "devdocs",
@@ -74,7 +124,8 @@ export const CURATED_BOOKMARKS: BookmarkItem[] = [
     url: "https://devdocs.io",
     category: "curated",
     iconName: "Code",
-    description: "Fast, offline-friendly developer documentation",
+    description: "Fast developer documentation explorer",
+    badge: "Docs",
   },
   {
     id: "github",
@@ -83,5 +134,6 @@ export const CURATED_BOOKMARKS: BookmarkItem[] = [
     category: "curated",
     iconName: "GitBranch",
     description: "Official repository source tree",
+    badge: "Repo",
   },
 ];

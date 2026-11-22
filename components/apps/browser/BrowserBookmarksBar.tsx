@@ -10,6 +10,7 @@ import {
   Code,
   GitBranch,
   Bookmark,
+  Tv,
 } from "lucide-react";
 import { BookmarkItem } from "./browser.types";
 import { soundManager } from "@/lib/sound";
@@ -33,6 +34,8 @@ const getBookmarkIcon = (iconName?: string) => {
       return Code;
     case "GitBranch":
       return GitBranch;
+    case "Tv":
+      return Tv;
     default:
       return Globe;
   }
