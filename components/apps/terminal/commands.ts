@@ -27,7 +27,7 @@ export const COMMANDS: Record<string, TerminalCommand> = {
       "  whoami      - Print active authenticated session identity",
       "  about       - Display system overview and architect bio",
       "  contact     - Print developer contact & social links",
-      "  open <app>  - Launch window (terminal, files, security, music, guestbook)",
+      "  open <app>  - Launch window (terminal, files, security, music, guestbook, browser)",
       "  clear       - Clear terminal console screen",
       "--------------------------------------------------",
       "Tip: Use UP/DOWN arrows for history, TAB for autocomplete.",

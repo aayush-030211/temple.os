@@ -1,5 +1,5 @@
 import { AppDefinition, AppId } from "@/types/os.types";
-import { Terminal, FolderGit2, Music, MessageSquareCode, Shield } from "lucide-react";
+import { Terminal, FolderGit2, Music, MessageSquareCode, Shield, Globe } from "lucide-react";
 import dynamic from "next/dynamic";
 
 // Dynamic imports for desktop apps
@@ -8,6 +8,7 @@ const FileManagerApp = dynamic<{ windowId?: string }>(() => import("@/components
 const MusicPlayerApp = dynamic<{ windowId?: string }>(() => import("@/components/apps/music-player/MusicPlayer"), { ssr: false });
 const GuestbookApp = dynamic<{ windowId?: string }>(() => import("@/components/apps/guestbook/Guestbook"), { ssr: false });
 const SystemMonitorApp = dynamic<{ windowId?: string }>(() => import("@/components/apps/security/SystemMonitor"), { ssr: false });
+const BrowserApp = dynamic<{ windowId?: string }>(() => import("@/components/apps/browser/Browser"), { ssr: false });
 
 export const appRegistry: Record<AppId, AppDefinition> = {
   terminal: {
@@ -58,6 +59,16 @@ export const appRegistry: Record<AppId, AppDefinition> = {
     defaultSize: { width: 600, height: 520 },
     minSize: { width: 440, height: 360 },
     singleInstance: true,
+    pinned: true,
+  },
+  browser: {
+    id: "browser",
+    title: "Oracle Browser",
+    icon: Globe,
+    component: BrowserApp,
+    defaultSize: { width: 940, height: 600 },
+    minSize: { width: 480, height: 360 },
+    singleInstance: false,
     pinned: true,
   },
 };

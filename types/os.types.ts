@@ -1,7 +1,7 @@
 import { ComponentType } from "react";
 import { LucideIcon } from "lucide-react";
 
-export type AppId = "terminal" | "files" | "music" | "guestbook" | "security";
+export type AppId = "terminal" | "files" | "music" | "guestbook" | "security" | "browser";
 
 export interface Position {
   x: number;

@@ -120,6 +120,13 @@ const SHRINE_GUIDES: GuideTip[] = [
     actionLabel: "View Security",
     appToOpen: "security",
   },
+  {
+    kanji: "電脳の海へ",
+    title: "Oracle CyberNet Browser",
+    text: "Venture across the global web through our secure gateway or run code live in the HTML sandbox.",
+    actionLabel: "Launch Browser",
+    appToOpen: "browser",
+  },
 ];
 
 export const NinjaCompanion: React.FC = () => {
@@ -165,6 +172,9 @@ export const NinjaCompanion: React.FC = () => {
       } else if (latestWin.appId === "guestbook") {
         setGuideIndex(3);
         setCustomReply("Honor the shrine by leaving your alias in the public guestbook scroll.");
+      } else if (latestWin.appId === "browser") {
+        setGuideIndex(5);
+        setCustomReply("Oracle Web Browser engaged! Cruise the digital waves or test code in the live sandbox.");
       }
       setTimeout(() => setNinjaMood("idle"), 2500);
     }
