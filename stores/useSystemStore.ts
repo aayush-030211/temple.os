@@ -21,7 +21,7 @@ export const useSystemStore = create<SystemStore>()(
       wallpaperId: WALLPAPERS[0].id,
       masterVolume: 0.8,
       isMuted: false,
-      isBooted: true,
+      isBooted: false,
       isAudioInitialized: false,
 
       setWallpaper: (id: string) => set({ wallpaperId: id }),
@@ -36,7 +36,6 @@ export const useSystemStore = create<SystemStore>()(
         wallpaperId: state.wallpaperId,
         masterVolume: state.masterVolume,
         isMuted: state.isMuted,
-        isBooted: state.isBooted,
       }),
     }
   )
