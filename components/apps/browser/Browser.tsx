@@ -199,7 +199,21 @@ export default function Browser({ windowId: _windowId }: BrowserProps) {
       try {
         const savedBms = localStorage.getItem("temple_browser_bookmarks");
         if (savedBms) {
-          setBookmarks(JSON.parse(savedBms));
+          const parsed = JSON.parse(savedBms) as BookmarkItem[];
+          // Remove unnecessary developer/engineering bookmarks
+          const cleaned = parsed.filter(
+            (b) =>
+              b.id !== "threejs" &&
+              b.id !== "devdocs" &&
+              b.id !== "hackernews" &&
+              b.id !== "github" &&
+              b.id !== "portal"
+          );
+          const finalBms = cleaned.length > 0 ? cleaned : CURATED_BOOKMARKS;
+          setBookmarks(finalBms);
+          localStorage.setItem("temple_browser_bookmarks", JSON.stringify(finalBms));
+        } else {
+          setBookmarks(CURATED_BOOKMARKS);
         }
         const savedHist = localStorage.getItem("temple_browser_history");
         if (savedHist) {
@@ -388,6 +402,15 @@ export default function Browser({ windowId: _windowId }: BrowserProps) {
     }
   };
 
+  const handleRemoveBookmark = (id: string) => {
+    soundManager.playClick();
+    const filtered = bookmarks.filter((b) => b.id !== id);
+    setBookmarks(filtered);
+    try {
+      localStorage.setItem("temple_browser_bookmarks", JSON.stringify(filtered));
+    } catch {}
+  };
+
   const handleToggleReaderMode = () => {
     updateActiveTab({ isReaderMode: !activeTab.isReaderMode });
   };
@@ -483,6 +506,7 @@ export default function Browser({ windowId: _windowId }: BrowserProps) {
       <BrowserBookmarksBar
         bookmarks={bookmarks}
         onNavigate={handleNavigate}
+        onRemoveBookmark={handleRemoveBookmark}
       />
 
       {/* Fluid Indeterminate Loading Progress Bar */}
