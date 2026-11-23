@@ -196,6 +196,33 @@ class SoundManager {
     osc.stop(now + 0.12);
   }
 
+  // Soft error tone (descending buzzer) for failed authentication / invalid operations
+  public playError() {
+    if (!this.canPlay()) return;
+    this.initCtx();
+    if (!this.ctx) return;
+
+    try {
+      const now = this.ctx.currentTime;
+      const osc = this.ctx.createOscillator();
+      const gain = this.ctx.createGain();
+
+      osc.type = "sawtooth";
+      osc.frequency.setValueAtTime(280, now);
+      osc.frequency.exponentialRampToValueAtTime(140, now + 0.16);
+
+      const vol = this.getVolume() * 0.12;
+      gain.gain.setValueAtTime(vol, now);
+      gain.gain.exponentialRampToValueAtTime(0.001, now + 0.16);
+
+      osc.connect(gain);
+      gain.connect(this.ctx.destination);
+
+      osc.start(now);
+      osc.stop(now + 0.16);
+    } catch {}
+  }
+
   // Soothing Japanese shrine bell / singing bowl chime for shinobi wisdom
   public playWisdomChime() {
     if (!this.canPlay()) return;
