@@ -67,14 +67,14 @@ export const BootLoader: React.FC<BootLoaderProps> = ({ onComplete }) => {
       soundManager.playWisdomChime();
       setTimeout(() => {
         soundManager.playWindowOpen();
-      }, 350);
+      }, 510);
     } catch {}
 
-    // Once all components have sequentially jumped and slid down (~1.15s), enter the OS
+    // Once all components have sequentially jumped and slid down (45% slower, ~1.68s), enter the OS
     setTimeout(() => {
       soundManager.playBootChime();
       onComplete();
-    }, 1150);
+    }, 1680);
   };
 
   const handleSkip = () => {
@@ -180,16 +180,16 @@ export const BootLoader: React.FC<BootLoaderProps> = ({ onComplete }) => {
     };
   }, []);
 
-  // Shared reusable helper for pure GPU jump-and-slide-down animation
+  // Shared reusable helper for pure GPU jump-and-slide-down animation (tuned 45% slower)
   const jumpAndSlideDown = (delayMs: number): { animate: TargetAndTransition } => ({
     animate: isExiting
       ? {
-          y: [0, -35, 1200],
+          y: [0, -38, 1200],
           opacity: [1, 1, 0],
           transition: {
             delay: delayMs / 1000,
-            duration: 0.65,
-            times: [0, 0.22, 1],
+            duration: 0.95,
+            times: [0, 0.25, 1],
             ease: "easeInOut",
           },
         }
@@ -204,12 +204,12 @@ export const BootLoader: React.FC<BootLoaderProps> = ({ onComplete }) => {
       }}
     >
       {/* =========================================================================
-          COMPONENT 5 (Backdrop): Japanese Dawn Samurai Landscape
-          Jumps up and slides down 5th in sequence (Delay: 520ms)
+          COMPONENT 6 (Backdrop): Japanese Dawn Samurai Landscape
+          Jumps up and slides down 6th in sequence (Delay: 755ms)
           ========================================================================= */}
       <motion.div
         className="absolute inset-0 w-full h-full pointer-events-none will-change-transform"
-        {...jumpAndSlideDown(520)}
+        {...jumpAndSlideDown(755)}
       >
         <img
           src="/boot/japan-samurai-sunrise.webp"
@@ -227,23 +227,23 @@ export const BootLoader: React.FC<BootLoaderProps> = ({ onComplete }) => {
       </motion.div>
 
       {/* =========================================================================
-          COMPONENT 4 (Petals): Falling Sakura Petals Canvas
-          Jumps up and plunges down 4th in sequence (Delay: 400ms)
+          COMPONENT 5 (Petals): Falling Sakura Petals Canvas
+          Jumps up and plunges down 5th in sequence (Delay: 580ms)
           ========================================================================= */}
       <motion.div
         className="absolute inset-0 w-full h-full pointer-events-none z-10 will-change-transform"
-        {...jumpAndSlideDown(400)}
+        {...jumpAndSlideDown(580)}
       >
         <canvas ref={canvasRef} className="w-full h-full" />
       </motion.div>
 
       {/* =========================================================================
-          COMPONENT 3 (Header): Top Navigation Bar (TEMPLE.OS logo & Buttons)
-          Jumps up and slides down 3rd in sequence (Delay: 280ms)
+          COMPONENT 4 (Header): Top Navigation Bar (TEMPLE.OS logo & Buttons)
+          Jumps up and slides down 4th in sequence (Delay: 410ms)
           ========================================================================= */}
       <motion.header
         className="w-full px-5 sm:px-8 pt-5 flex items-center justify-between z-20 will-change-transform"
-        {...jumpAndSlideDown(280)}
+        {...jumpAndSlideDown(410)}
       >
         <div className="flex items-center space-x-2.5 px-3.5 py-1.5 rounded-full border border-[rgba(255,210,125,0.25)] bg-[rgba(16,12,16,0.70)] shadow-lg">
           <span className="text-sm">🌸</span>
@@ -290,7 +290,7 @@ export const BootLoader: React.FC<BootLoaderProps> = ({ onComplete }) => {
           style={{
             background: "rgba(18, 12, 16, 0.70)",
           }}
-          {...jumpAndSlideDown(200)} // The card chassis jumps and slides down at 200ms
+          {...jumpAndSlideDown(290)} // The card chassis jumps and slides down at 290ms
         >
           {/* COMPONENT 1: Japanese Calligraphy & Title Block
               Jumps up and slides down 1st in sequence (Delay: 0ms) */}
@@ -316,10 +316,10 @@ export const BootLoader: React.FC<BootLoaderProps> = ({ onComplete }) => {
           </motion.div>
 
           {/* COMPONENT 2: Progress Bar & Status / Enter Button
-              Jumps up and slides down 2nd in sequence (Delay: 100ms) */}
+              Jumps up and slides down 2nd in sequence (Delay: 145ms) */}
           <motion.div
             className="flex flex-col items-center space-y-3 w-full relative z-10 will-change-transform"
-            {...jumpAndSlideDown(100)}
+            {...jumpAndSlideDown(145)}
           >
             <div className="relative w-64 sm:w-80 flex items-center">
               <div className="w-full h-2 bg-[rgba(26,16,22,0.85)] border border-[rgba(244,114,182,0.3)] p-0.5 rounded-full relative overflow-hidden">
