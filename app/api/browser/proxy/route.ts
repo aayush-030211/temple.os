@@ -100,12 +100,40 @@ export async function GET(req: NextRequest) {
 
     const contentType = response.headers.get("content-type") || "text/html";
 
-    // If it's HTML, inject base tag and intercept relative link clicks
+    // Cleaned response headers: strip all frame-busting & ancestor restrictions
+    const cleanedHeaders = new Headers();
+    response.headers.forEach((val, key) => {
+      const lk = key.toLowerCase();
+      if (
+        lk === "x-frame-options" ||
+        lk === "content-security-policy" ||
+        lk === "content-security-policy-report-only" ||
+        lk === "cross-origin-opener-policy" ||
+        lk === "cross-origin-embedder-policy" ||
+        lk === "cross-origin-resource-policy" ||
+        lk === "x-content-type-options"
+      ) {
+        return;
+      }
+      cleanedHeaders.set(key, val);
+    });
+    cleanedHeaders.set("Access-Control-Allow-Origin", "*");
+
+    // If it's HTML, inject base tag, neutralizer for frame-busters, and link interceptor
     if (contentType.includes("text/html")) {
       let html = await response.text();
 
       // Ensure base tag is present for relative assets
       const baseTag = `<base href="${targetUrlString}">`;
+      const neutralizer = `
+        <script>
+          try {
+            // Neutralize client-side frame buster scripts
+            Object.defineProperty(window, 'top', { get: function() { return window; } });
+            Object.defineProperty(window, 'parent', { get: function() { return window; } });
+          } catch(e) {}
+        </script>
+      `;
       const darkScrollbars = `
         <style>
           ::-webkit-scrollbar { width: 6px; height: 6px; }
@@ -136,19 +164,14 @@ export async function GET(req: NextRequest) {
       `;
 
       if (/<head[^>]*>/i.test(html)) {
-        html = html.replace(/<head[^>]*>/i, `$&${baseTag}${darkScrollbars}${interceptScript}`);
+        html = html.replace(/<head[^>]*>/i, `$&${baseTag}${neutralizer}${darkScrollbars}${interceptScript}`);
       } else {
-        html = `${baseTag}${darkScrollbars}${interceptScript}${html}`;
+        html = `${baseTag}${neutralizer}${darkScrollbars}${interceptScript}${html}`;
       }
 
       return new NextResponse(html, {
         status: response.status,
-        headers: {
-          "Content-Type": contentType,
-          "Access-Control-Allow-Origin": "*",
-          // Strip frame-busting headers
-          "X-Frame-Options": "ALLOWALL",
-        },
+        headers: cleanedHeaders,
       });
     }
 
@@ -156,10 +179,7 @@ export async function GET(req: NextRequest) {
     const buffer = await response.arrayBuffer();
     return new NextResponse(buffer, {
       status: response.status,
-      headers: {
-        "Content-Type": contentType,
-        "Access-Control-Allow-Origin": "*",
-      },
+      headers: cleanedHeaders,
     });
   } catch (error: unknown) {
     const errorMsg = error instanceof Error ? error.message : "Network error";

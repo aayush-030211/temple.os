@@ -59,12 +59,15 @@ export const DockIcon: React.FC<DockIconProps> = ({ appDef, mouseX }) => {
       className="relative group flex flex-col items-center cursor-pointer select-none"
     >
       {/* Squircle button with hairline warm gold rim */}
-      <div className={`w-12 h-12 rounded-[16px] flex items-center justify-center border transition-all ${
+      <div className={`w-12 h-12 rounded-[16px] flex items-center justify-center border transition-all relative overflow-hidden ${
         isFocused
           ? "bg-[rgba(255,210,125,0.22)] border-[rgba(255,210,125,0.7)] gold-glow-sm"
           : "bg-[rgba(16,24,42,0.55)] border-[rgba(255,210,125,0.25)] hover:border-[rgba(255,210,125,0.6)] hover:bg-[rgba(22,34,58,0.7)]"
       }`}>
         <Icon className="w-5 h-5 text-[#F8F4EC] transition-transform group-hover:scale-110" />
+
+        {/* Samurai Blade Gleam on Hover */}
+        <div className="absolute inset-0 pointer-events-none bg-gradient-to-tr from-transparent via-[rgba(255,210,125,0.3)] to-transparent -translate-x-full group-hover:translate-x-full transition-transform duration-500" />
       </div>
 
       {/* Tooltip in smoked navy squircle */}

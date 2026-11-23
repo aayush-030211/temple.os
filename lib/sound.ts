@@ -29,29 +29,67 @@ class SoundManager {
     return useSystemStore.getState().masterVolume;
   }
 
-  // Play a synthesized retro synth blip on window open
+  // Play a synthesized Samurai Katana strike / blade unsheathe sound on window open
   public playWindowOpen() {
     if (!this.canPlay()) return;
     this.initCtx();
     if (!this.ctx) return;
 
-    const now = this.ctx.currentTime;
-    const osc = this.ctx.createOscillator();
-    const gain = this.ctx.createGain();
+    try {
+      const now = this.ctx.currentTime;
+      const vol = this.getVolume();
 
-    osc.type = "sine";
-    osc.frequency.setValueAtTime(440, now);
-    osc.frequency.exponentialRampToValueAtTime(880, now + 0.08);
+      // 1. Blade air slice (filtered noise swoosh)
+      const bufferSize = Math.floor(this.ctx.sampleRate * 0.12);
+      const buffer = this.ctx.createBuffer(1, bufferSize, this.ctx.sampleRate);
+      const data = buffer.getChannelData(0);
+      for (let i = 0; i < bufferSize; i++) {
+        data[i] = Math.random() * 2 - 1;
+      }
+      const noise = this.ctx.createBufferSource();
+      noise.buffer = buffer;
 
-    const vol = this.getVolume() * 0.15;
-    gain.gain.setValueAtTime(vol, now);
-    gain.gain.exponentialRampToValueAtTime(0.001, now + 0.08);
+      const noiseFilter = this.ctx.createBiquadFilter();
+      noiseFilter.type = "bandpass";
+      noiseFilter.frequency.setValueAtTime(1200, now);
+      noiseFilter.frequency.exponentialRampToValueAtTime(3600, now + 0.08);
+      noiseFilter.Q.setValueAtTime(3.5, now);
 
-    osc.connect(gain);
-    gain.connect(this.ctx.destination);
+      const noiseGain = this.ctx.createGain();
+      noiseGain.gain.setValueAtTime(vol * 0.14, now);
+      noiseGain.gain.exponentialRampToValueAtTime(0.001, now + 0.11);
 
-    osc.start(now);
-    osc.stop(now + 0.08);
+      noise.connect(noiseFilter);
+      noiseFilter.connect(noiseGain);
+      noiseGain.connect(this.ctx.destination);
+      noise.start(now);
+
+      // 2. High steel katana resonance (chime & harmonic overtone)
+      const osc1 = this.ctx.createOscillator();
+      const osc2 = this.ctx.createOscillator();
+      const metalGain = this.ctx.createGain();
+
+      osc1.type = "sine";
+      osc1.frequency.setValueAtTime(2489, now + 0.01); // High D#7 steel resonance
+      osc1.frequency.exponentialRampToValueAtTime(1244, now + 0.22);
+
+      osc2.type = "triangle";
+      osc2.frequency.setValueAtTime(3729, now + 0.01); // A#7 harmonic overtone
+      osc2.frequency.exponentialRampToValueAtTime(1864, now + 0.2);
+
+      metalGain.gain.setValueAtTime(0.001, now);
+      metalGain.gain.setValueAtTime(vol * 0.14, now + 0.02);
+      metalGain.gain.exponentialRampToValueAtTime(0.001, now + 0.24);
+
+      osc1.connect(metalGain);
+      osc2.connect(metalGain);
+      metalGain.connect(this.ctx.destination);
+
+      osc1.start(now + 0.01);
+      osc2.start(now + 0.01);
+      osc1.stop(now + 0.24);
+      osc2.stop(now + 0.24);
+    } catch {}
   }
 
   // Play a low thud on window close

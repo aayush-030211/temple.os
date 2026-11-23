@@ -490,7 +490,6 @@ export default function Browser({ windowId: _windowId }: BrowserProps) {
                   key={`${activeTab.url}-${iframeReloadKey}`}
                   src={iframeSrc}
                   title={activeTab.title}
-                  sandbox="allow-scripts allow-same-origin allow-forms allow-popups allow-modals allow-downloads"
                   onLoad={() => updateActiveTab({ isLoading: false })}
                   style={{
                     zoom: `${(activeTab.zoom || 100) / 100}`,

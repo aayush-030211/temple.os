@@ -12,6 +12,27 @@ interface WindowFrameProps {
   instance: WindowInstance;
 }
 
+// Samurai Katana Slash visual effect on app launch (斬撃 / Zangeki blade flash)
+const KatanaSlash: React.FC = () => {
+  return (
+    <motion.div
+      initial={{ opacity: 0, x: "-100%", y: "-100%" }}
+      animate={{
+        opacity: [0, 1, 0.85, 0],
+        x: ["-100%", "170%"],
+        y: ["-100%", "170%"],
+      }}
+      transition={{ duration: 0.36, ease: [0.16, 1, 0.3, 1] }}
+      className="absolute inset-0 pointer-events-none z-[9999]"
+      style={{
+        background:
+          "linear-gradient(135deg, transparent 42%, rgba(255, 210, 125, 0.4) 47%, #ffffff 50%, rgba(255, 210, 125, 0.95) 52%, rgba(168, 98, 31, 0.5) 56%, transparent 63%)",
+        filter: "drop-shadow(0 0 16px rgba(255, 210, 125, 0.85))",
+      }}
+    />
+  );
+};
+
 export const WindowFrame: React.FC<WindowFrameProps> = ({ instance }) => {
   const {
     id,
@@ -99,6 +120,9 @@ export const WindowFrame: React.FC<WindowFrameProps> = ({ instance }) => {
           : "smoked-glass-window opacity-95"
       }`}
     >
+      {/* Samurai Katana Slash Sweep Effect on Window Launch */}
+      <KatanaSlash />
+
       {/* Title bar with drag listener attachment */}
       <div
         onPointerDown={(e) => {
