@@ -42,12 +42,17 @@ export const useWindowStore = create<WindowStore>((set, get) => ({
     }
 
     const nextZ = state.highestZ + 1;
-    const cascadeOffset = (state.windows.length % 5) * 28;
+    const cascadeOffset = (state.windows.length % 5) * 24;
     
-    // Position windows with staggered cascading initial positions
+    // Position windows centered on screen with staggered cascading for subsequent windows
+    const winWidth = typeof window !== "undefined" ? window.innerWidth : 1200;
+    const winHeight = typeof window !== "undefined" ? window.innerHeight : 800;
+    const targetW = Math.min(appDef.defaultSize.width, Math.max(360, winWidth - 40));
+    const targetH = Math.min(appDef.defaultSize.height, Math.max(260, winHeight - TOPBAR_HEIGHT - 80));
+
     const initialPosition: Position = {
-      x: 80 + cascadeOffset,
-      y: TOPBAR_HEIGHT + 30 + cascadeOffset,
+      x: Math.max(20, Math.floor((winWidth - targetW) / 2) + cascadeOffset),
+      y: Math.max(TOPBAR_HEIGHT + 14, Math.floor((winHeight - targetH - TOPBAR_HEIGHT - 60) / 2) + TOPBAR_HEIGHT + cascadeOffset),
     };
 
     const newWindow: WindowInstance = {
@@ -55,7 +60,7 @@ export const useWindowStore = create<WindowStore>((set, get) => ({
       appId,
       title: appDef.title,
       position: initialPosition,
-      size: appDef.defaultSize,
+      size: { width: targetW, height: targetH },
       zIndex: nextZ,
       isMinimized: false,
       isMaximized: false,

@@ -289,7 +289,7 @@ export default function Browser({ windowId: _windowId }: BrowserProps) {
       localStorage.setItem("temple_browser_history", JSON.stringify(updatedHistory));
     } catch {}
 
-    // Simulated load finish for iframe
+    // Fast load finish for iframe (zero delay)
     if (!normalized.url.startsWith("temple://")) {
       setTimeout(() => {
         setTabs((prev) =>
@@ -297,7 +297,7 @@ export default function Browser({ windowId: _windowId }: BrowserProps) {
             tab.id === activeTab.id ? { ...tab, isLoading: false } : tab
           )
         );
-      }, 1400);
+      }, 120);
     }
   };
 
@@ -339,7 +339,7 @@ export default function Browser({ windowId: _windowId }: BrowserProps) {
     updateActiveTab({ isLoading: true });
     setTimeout(() => {
       updateActiveTab({ isLoading: false });
-    }, 800);
+    }, 100);
   };
 
   const handleGoHome = () => {

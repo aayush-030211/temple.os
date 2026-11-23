@@ -22,7 +22,13 @@ export default function Page() {
   const [isAboutOpen, setIsAboutOpen] = useState(false);
 
   return (
-    <main className="shader-frame w-screen h-screen overflow-hidden bg-[#05070a] fixed inset-0">
+    <main
+      className="shader-frame w-screen h-screen overflow-hidden fixed inset-0"
+      style={{
+        background:
+          "radial-gradient(ellipse at 50% 35%, #152238 0%, #0c1424 48%, #05070a 100%)",
+      }}
+    >
       {/* 3D LIVE INTERACTIVE FRONTEND (Temple Night Ninja Scene) */}
       <TempleNightScene className="w-full h-full absolute inset-0" />
 

@@ -30,13 +30,22 @@ export const BrowserStartPage: React.FC<BrowserStartPageProps> = ({
   onOpenAuthModal,
 }) => {
   const [searchQuery, setSearchQuery] = useState("");
-  const [timeString, setTimeString] = useState("");
+  const [timeString, setTimeString] = useState(() =>
+    typeof window !== "undefined"
+      ? new Date().toLocaleTimeString("en-US", {
+          hour12: false,
+          hour: "2-digit",
+          minute: "2-digit",
+          second: "2-digit",
+        })
+      : ""
+  );
   const [rainEnabled, setRainEnabled] = useState(true);
 
   const canvasRef = useRef<HTMLCanvasElement | null>(null);
   const frameCounterRef = useRef<HTMLSpanElement | null>(null);
   const animFrameIdRef = useRef<number | null>(null);
-  const frameRef = useRef(0);
+  const frameRef = useRef(365); // Instantly fully loaded (zero delay)
   const rainRef = useRef(true);
 
   // Synchronize rain state with ref for animation loop
@@ -501,7 +510,7 @@ export const BrowserStartPage: React.FC<BrowserStartPageProps> = ({
         {/* Center: Frame Counter */}
         <div className="flex items-center space-x-1.5 font-mono">
           <span className="text-[#a8621f] font-semibold">FRAME</span>
-          <span ref={frameCounterRef} className="text-[#2e2515] font-bold">0</span>
+          <span ref={frameCounterRef} className="text-[#2e2515] font-bold">365</span>
           <span className="text-[#8b7c5c]/60">/ 365</span>
         </div>
 
