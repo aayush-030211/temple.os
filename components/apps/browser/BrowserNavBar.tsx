@@ -17,6 +17,7 @@ import {
   Check,
 } from "lucide-react";
 import { soundManager } from "@/lib/sound";
+import { extractYouTubeVideoId } from "@/lib/youtube";
 
 interface BrowserNavBarProps {
   url: string;
@@ -89,8 +90,18 @@ export const BrowserNavBar: React.FC<BrowserNavBarProps> = ({
 
     // Direct YouTube navigation shortcut
     const lowerQuery = query.toLowerCase();
-    if (lowerQuery === "youtube" || lowerQuery === "yt") {
-      onNavigate("temple://youtube");
+    if (
+      lowerQuery === "youtube" ||
+      lowerQuery === "yt" ||
+      lowerQuery.includes("youtube.com") ||
+      lowerQuery.includes("youtu.be")
+    ) {
+      const vid = extractYouTubeVideoId(query);
+      if (vid) {
+        onNavigate(`temple://youtube?v=${vid}`);
+      } else {
+        onNavigate("temple://youtube");
+      }
       return;
     }
 

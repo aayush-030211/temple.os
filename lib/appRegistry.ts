@@ -1,14 +1,13 @@
 import { AppDefinition, AppId } from "@/types/os.types";
 import { Terminal, FolderGit2, Music, MessageSquareCode, Shield, Globe } from "lucide-react";
-import dynamic from "next/dynamic";
 
-// Dynamic imports for desktop apps
-const TerminalApp = dynamic<{ windowId?: string }>(() => import("@/components/apps/terminal/Terminal"), { ssr: false });
-const FileManagerApp = dynamic<{ windowId?: string }>(() => import("@/components/apps/file-manager/FileManager"), { ssr: false });
-const MusicPlayerApp = dynamic<{ windowId?: string }>(() => import("@/components/apps/music-player/MusicPlayer"), { ssr: false });
-const GuestbookApp = dynamic<{ windowId?: string }>(() => import("@/components/apps/guestbook/Guestbook"), { ssr: false });
-const SystemMonitorApp = dynamic<{ windowId?: string }>(() => import("@/components/apps/security/SystemMonitor"), { ssr: false });
-const BrowserApp = dynamic<{ windowId?: string }>(() => import("@/components/apps/browser/Browser"), { ssr: false });
+// Direct instant imports for desktop apps (zero delay on launch)
+import TerminalApp from "@/components/apps/terminal/Terminal";
+import FileManagerApp from "@/components/apps/file-manager/FileManager";
+import MusicPlayerApp from "@/components/apps/music-player/MusicPlayer";
+import GuestbookApp from "@/components/apps/guestbook/Guestbook";
+import SystemMonitorApp from "@/components/apps/security/SystemMonitor";
+import BrowserApp from "@/components/apps/browser/Browser";
 
 export const appRegistry: Record<AppId, AppDefinition> = {
   terminal: {

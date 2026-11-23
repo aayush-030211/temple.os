@@ -80,18 +80,16 @@ export const WindowFrame: React.FC<WindowFrameProps> = ({ instance }) => {
           moveWindow(id, { x: newX, y: newY });
         }
       }}
-      initial={{ opacity: 0, scale: 0.92, y: 22 }}
+      initial={{ opacity: 0, scale: 0.96, y: 12 }}
       animate={{
         opacity: isMinimized ? 0 : 1,
         scale: isMinimized ? 0.8 : 1,
         y: isMinimized ? 80 : 0,
       }}
-      exit={{ opacity: 0, scale: 0.92, y: 18 }}
+      exit={{ opacity: 0, scale: 0.96, y: 10 }}
       transition={{
-        type: "spring",
-        damping: 28,
-        stiffness: 350,
-        mass: 0.65,
+        duration: 0.16,
+        ease: [0.16, 1, 0.3, 1],
       }}
       className={`overflow-hidden flex flex-col rounded-[18px] transition-[border-color,box-shadow] duration-200 ${
         isMinimized ? "pointer-events-none" : "pointer-events-auto"

@@ -143,15 +143,36 @@ export const BrowserYouTubeView: React.FC<BrowserYouTubeViewProps> = ({
       {/* Main Body */}
       <div className="flex-1 flex flex-col p-4 space-y-4 max-w-5xl mx-auto w-full">
         {/* Active Embedded Player */}
-        <div className="w-full aspect-video bg-[#2e2515] rounded-2xl overflow-hidden border-2 border-[#c2b18c] shadow-[0_8px_30px_rgba(46,37,21,0.15)]">
+        <div className="w-full aspect-video bg-[#2e2515] rounded-2xl overflow-hidden border-2 border-[#c2b18c] shadow-[0_8px_30px_rgba(46,37,21,0.15)] relative">
           <iframe
             key={activeVideoId}
-            src={`https://www.youtube-nocookie.com/embed/${activeVideoId}?autoplay=1&rel=0&modestbranding=1&enablejsapi=1`}
+            src={`https://www.youtube.com/embed/${activeVideoId}?autoplay=1&rel=0&modestbranding=1&enablejsapi=1`}
             title="YouTube Video Player"
             allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture; web-share"
             allowFullScreen
+            referrerPolicy="strict-origin-when-cross-origin"
             className="w-full h-full border-0"
           />
+        </div>
+
+        {/* Player Controls & Direct Link Fallback */}
+        <div className="flex flex-wrap items-center justify-between gap-2 px-1 text-xs">
+          <div className="flex items-center space-x-2 text-[#8b7c5c] font-mono text-[11px]">
+            <span className="w-2 h-2 rounded-full bg-emerald-500 animate-pulse" />
+            <span>PLAYING STREAM ID: <strong className="text-[#2e2515]">{activeVideoId}</strong></span>
+          </div>
+
+          <div className="flex items-center space-x-2">
+            <a
+              href={`https://www.youtube.com/watch?v=${activeVideoId}`}
+              target="_blank"
+              rel="noopener noreferrer"
+              className="inline-flex items-center space-x-1.5 px-3 py-1 rounded-full bg-[#fdf8e8] hover:bg-[#f0e6cc] border border-[#c2b18c] text-[11px] text-[#3f3520] hover:text-[#a8621f] transition-colors shadow-sm font-medium"
+            >
+              <span>Watch on YouTube.com</span>
+              <ExternalLink className="w-3 h-3" />
+            </a>
+          </div>
         </div>
 
         {/* Curated Channel Streams & Featured */}

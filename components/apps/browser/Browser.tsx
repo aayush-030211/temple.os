@@ -393,7 +393,10 @@ export default function Browser({ windowId: _windowId }: BrowserProps) {
   };
 
   // Determine iframe source
-  const isYouTube = activeTab.url.startsWith("temple://youtube");
+  const isYouTube =
+    activeTab.url.startsWith("temple://youtube") ||
+    activeTab.url.includes("youtube.com") ||
+    activeTab.url.includes("youtu.be");
   const isHome = activeTab.url === DEFAULT_HOME;
   const isInternal = isHome || isYouTube;
 
@@ -468,6 +471,7 @@ export default function Browser({ windowId: _windowId }: BrowserProps) {
                 key={activeTab.url}
                 initialVideoId={
                   new URLSearchParams(activeTab.url.split("?")[1] || "").get("v") ||
+                  extractYouTubeVideoId(activeTab.url) ||
                   "jfKfPfyJRdk"
                 }
                 onNavigate={handleNavigate}
