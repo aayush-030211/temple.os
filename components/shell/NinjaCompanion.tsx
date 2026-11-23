@@ -7,12 +7,18 @@ import {
   Volume2,
   VolumeX,
   Minimize2,
+  Maximize2,
   Send,
   RefreshCw,
-  BookOpen,
-  Compass,
-  Flame,
+  Key,
+  Check,
+  Copy,
   ArrowRight,
+  Bot,
+  Cpu,
+  Terminal,
+  HelpCircle,
+  ExternalLink,
 } from "lucide-react";
 import { useWindowStore } from "@/stores/useWindowStore";
 import { soundManager } from "@/lib/sound";
@@ -31,6 +37,15 @@ interface GuideTip {
   text: string;
   actionLabel?: string;
   appToOpen?: AppId;
+}
+
+interface ChatMessage {
+  id: string;
+  role: "user" | "assistant";
+  text: string;
+  model?: string;
+  isLiveGemini?: boolean;
+  timestamp: string;
 }
 
 const SHINOBI_WISDOMS: WisdomEntry[] = [
@@ -70,18 +85,6 @@ const SHINOBI_WISDOMS: WisdomEntry[] = [
     text: "Polish the mirror of your awareness. When unrippled by noise, truth reflects without distortion.",
     source: "Sacred Shrine Lore · 神社の言の葉",
   },
-  {
-    kanji: "風のように現れ、雲のように去る",
-    romaji: "Kaze no yō ni araware, kumo no yō ni saru",
-    text: "Arrive like the mountain breeze; depart like dawn mist. True art leaves a lasting impact without a footprint.",
-    source: "Shinobi Stealth Discipline · 忍びの道",
-  },
-  {
-    kanji: "忍耐は黄金の盾",
-    romaji: "Nintai wa kogane no tate",
-    text: "Patience is a shield of gold. Those who master the stillness of time command the flow of all destiny.",
-    source: "Hanzo's Legacy · 服部半蔵の言葉",
-  },
 ];
 
 const SHRINE_GUIDES: GuideTip[] = [
@@ -107,13 +110,6 @@ const SHRINE_GUIDES: GuideTip[] = [
     appToOpen: "files",
   },
   {
-    kanji: "神社の芳名録",
-    title: "Guestbook BBS Registry",
-    text: "Inscribe your mark upon the digital torii scroll. Leave your thoughts for traveling shinobi.",
-    actionLabel: "Sign Guestbook",
-    appToOpen: "guestbook",
-  },
-  {
     kanji: "結界の監視",
     title: "Security Telemetry & Wards",
     text: "The shrine perimeter is monitored in real time. Observe CPU, memory, and firewall telemetry.",
@@ -131,21 +127,58 @@ const SHRINE_GUIDES: GuideTip[] = [
 
 export const NinjaCompanion: React.FC = () => {
   const [isExpanded, setIsExpanded] = useState(true);
-  const [activeTab, setActiveTab] = useState<"wisdom" | "guide">("wisdom");
+  const [activeTab, setActiveTab] = useState<"ai" | "wisdom" | "guide">("ai");
   const [wisdomIndex, setWisdomIndex] = useState(0);
   const [guideIndex, setGuideIndex] = useState(0);
   const [isMuted, setIsMuted] = useState(false);
   const [userQuery, setUserQuery] = useState("");
-  const [customReply, setCustomReply] = useState<string | null>(null);
   const [ninjaMood, setNinjaMood] = useState<"idle" | "speaking" | "happy" | "thinking">("idle");
   const [isJumping, setIsJumping] = useState(false);
 
+  // Gemini State
+  const [apiKey, setApiKey] = useState("");
+  const [showKeyModal, setShowKeyModal] = useState(false);
+  const [tempKeyInput, setTempKeyInput] = useState("");
+  const [isLoading, setIsLoading] = useState(false);
+  const [copiedId, setCopiedId] = useState<string | null>(null);
+
+  // Chat conversation
+  const [messages, setMessages] = useState<ChatMessage[]>([
+    {
+      id: "init-1",
+      role: "assistant",
+      text: "Kon'nichiwa, Master. I am Kage (影), your Shinobi AI Companion powered by Google Gemini. I have full authority to solve any mathematical equation, write code, answer questions across science and philosophy, or command Temple.OS apps. How may I serve you?",
+      timestamp: "Just now",
+      isLiveGemini: true,
+      model: "gemini-2.5-flash",
+    },
+  ]);
+
+  const chatScrollRef = useRef<HTMLDivElement | null>(null);
   const windows = useWindowStore((state) => state.windows);
   const openWindow = useWindowStore((state) => state.openWindow);
   const prevWindowsLength = useRef(windows.length);
 
   const currentWisdom = SHINOBI_WISDOMS[wisdomIndex];
   const currentGuide = SHRINE_GUIDES[guideIndex];
+
+  // Load API Key from localStorage
+  useEffect(() => {
+    try {
+      const savedKey = localStorage.getItem("temple_os_gemini_key");
+      if (savedKey) {
+        setApiKey(savedKey);
+        setTempKeyInput(savedKey);
+      }
+    } catch {}
+  }, []);
+
+  // Auto-scroll chat to bottom
+  useEffect(() => {
+    if (chatScrollRef.current) {
+      chatScrollRef.current.scrollTop = chatScrollRef.current.scrollHeight;
+    }
+  }, [messages, isLoading]);
 
   // Proactively react to user opening apps
   useEffect(() => {
@@ -156,44 +189,57 @@ export const NinjaCompanion: React.FC = () => {
       soundManager.playWisdomChime();
       setTimeout(() => setIsJumping(false), 500);
 
-      setActiveTab("guide");
-      if (latestWin.appId === "terminal") {
-        setGuideIndex(0);
-        setCustomReply("Shadow Terminal awakened! Execute 'matrix' or 'neofetch' to view digital telemetry.");
-      } else if (latestWin.appId === "music") {
-        setGuideIndex(1);
-        setCustomReply("Synth Deck online. Let the resonant lo-fi frequencies sharpen your focus.");
-      } else if (latestWin.appId === "files") {
-        setGuideIndex(2);
-        setCustomReply("Clan archives accessed. Browse design documents and project case studies.");
-      } else if (latestWin.appId === "security") {
-        setGuideIndex(4);
-        setCustomReply("Shrine ward telemetry active. Hardware sensors and firewall metrics are green.");
-      } else if (latestWin.appId === "guestbook") {
-        setGuideIndex(3);
-        setCustomReply("Honor the shrine by leaving your alias in the public guestbook scroll.");
-      } else if (latestWin.appId === "browser") {
-        setGuideIndex(5);
-        setCustomReply("Oracle Web Browser engaged! Cruise the digital waves or test code in the live sandbox.");
+      const appNames: Record<string, string> = {
+        terminal: "Shadow Terminal online! Try running 'matrix' or 'neofetch'.",
+        music: "Synth Deck activated. Resonant lo-fi frequencies channel through the shrine.",
+        files: "Clan archives accessed. Inspect specifications and case studies.",
+        security: "Shrine ward telemetry active. Firewall and memory sensors are nominal.",
+        browser: "Oracle Browser engaged. Web gateway and HTML code sandbox ready.",
+        guestbook: "Public guestbook unrolled. Inscribe your mark on the scroll.",
+      };
+
+      if (appNames[latestWin.appId]) {
+        setMessages((prev) => [
+          ...prev,
+          {
+            id: `app-${Date.now()}`,
+            role: "assistant",
+            text: `⚡ **System Event:** ${appNames[latestWin.appId]}`,
+            timestamp: new Date().toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" }),
+          },
+        ]);
       }
       setTimeout(() => setNinjaMood("idle"), 2500);
     }
     prevWindowsLength.current = windows.length;
   }, [windows]);
 
-  // Periodic wisdom rotation if not muted
-  useEffect(() => {
-    if (isMuted) return;
-
-    const interval = setInterval(() => {
-      setWisdomIndex((prev) => (prev + 1) % SHINOBI_WISDOMS.length);
-      setCustomReply(null);
-      setNinjaMood("speaking");
-      setTimeout(() => setNinjaMood("idle"), 1400);
-    }, 32000);
-
-    return () => clearInterval(interval);
-  }, [isMuted]);
+  // Handle Save API Key
+  const handleSaveKey = () => {
+    const trimmed = tempKeyInput.trim();
+    setApiKey(trimmed);
+    try {
+      if (trimmed) {
+        localStorage.setItem("temple_os_gemini_key", trimmed);
+      } else {
+        localStorage.removeItem("temple_os_gemini_key");
+      }
+    } catch {}
+    setShowKeyModal(false);
+    soundManager.playWisdomChime();
+    setMessages((prev) => [
+      ...prev,
+      {
+        id: `key-${Date.now()}`,
+        role: "assistant",
+        text: trimmed
+          ? "🔑 **Gemini API Key Connected!** Full frontier intelligence is now authorized. Ask me any equation, coding problem, or complex question."
+          : "🔑 Gemini API Key cleared. Operating in local shinobi assistant mode.",
+        timestamp: new Date().toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" }),
+        isLiveGemini: !!trimmed,
+      },
+    ]);
+  };
 
   // Next Wisdom click
   const handleNextWisdom = () => {
@@ -201,11 +247,10 @@ export const NinjaCompanion: React.FC = () => {
     setNinjaMood("speaking");
     setIsJumping(true);
     setTimeout(() => setIsJumping(false), 450);
-    setCustomReply(null);
 
     if (activeTab === "wisdom") {
       setWisdomIndex((prev) => (prev + 1) % SHINOBI_WISDOMS.length);
-    } else {
+    } else if (activeTab === "guide") {
       setGuideIndex((prev) => (prev + 1) % SHRINE_GUIDES.length);
     }
     setTimeout(() => setNinjaMood("idle"), 1600);
@@ -225,45 +270,97 @@ export const NinjaCompanion: React.FC = () => {
     handleNextWisdom();
   };
 
-  // Answer user interactive question
-  const handleAskQuestion = (e?: React.FormEvent) => {
-    if (e) e.preventDefault();
-    if (!userQuery.trim()) return;
+  // Send query to Gemini AI
+  const handleSendQuery = async (queryText?: string) => {
+    const textToSend = (queryText || userQuery).trim();
+    if (!textToSend || isLoading) return;
 
     soundManager.playClick();
-    setNinjaMood("thinking");
-    const q = userQuery.toLowerCase().trim();
     setUserQuery("");
+    setIsLoading(true);
+    setNinjaMood("thinking");
+    setActiveTab("ai");
 
-    setTimeout(() => {
+    // Add user message to state
+    const userMsg: ChatMessage = {
+      id: `u-${Date.now()}`,
+      role: "user",
+      text: textToSend,
+      timestamp: new Date().toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" }),
+    };
+    setMessages((prev) => [...prev, userMsg]);
+
+    try {
+      // Build conversation history for context
+      const historyPayload = messages.slice(-6).map((m) => ({
+        role: m.role === "user" ? ("user" as const) : ("model" as const),
+        text: m.text,
+      }));
+
+      const res = await fetch("/api/companion", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          message: textToSend,
+          history: historyPayload,
+          userApiKey: apiKey || undefined,
+        }),
+      });
+
+      const data = await res.json();
+      const replyRaw = data.reply || "I am meditating on that question, Master. Please try again.";
+
+      // Check for actions like [ACTION:open_app appId="terminal"]
+      const actionMatch = replyRaw.match(/\[ACTION:open_app appId="([a-zA-Z0-9_-]+)"\]/);
+      if (actionMatch && actionMatch[1]) {
+        const targetApp = actionMatch[1] as AppId;
+        setTimeout(() => {
+          try {
+            openWindow(targetApp);
+          } catch {}
+        }, 500);
+      }
+
+      // Clean out action tag for display
+      const cleanReply = replyRaw.replace(/\[ACTION:open_app appId="[a-zA-Z0-9_-]+"\]/g, "").trim();
+
+      const assistantMsg: ChatMessage = {
+        id: `a-${Date.now()}`,
+        role: "assistant",
+        text: cleanReply,
+        model: data.model || "gemini",
+        isLiveGemini: data.isLiveGemini ?? !!apiKey,
+        timestamp: new Date().toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" }),
+      };
+
+      setMessages((prev) => [...prev, assistantMsg]);
       setNinjaMood("speaking");
       soundManager.playWisdomChime();
+      setTimeout(() => setNinjaMood("idle"), 2500);
+    } catch (err: any) {
+      console.error("Failed to query companion:", err);
+      setMessages((prev) => [
+        ...prev,
+        {
+          id: `err-${Date.now()}`,
+          role: "assistant",
+          text: `⚠️ Master, my communication link encountered an anomaly: ${err?.message || "Connection timeout"}. You can also verify your Gemini API key in settings (🔑).`,
+          timestamp: new Date().toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" }),
+        },
+      ]);
+      setNinjaMood("idle");
+    } finally {
+      setIsLoading(false);
+    }
+  };
 
-      if (q.includes("terminal") || q.includes("command")) {
-        setCustomReply("The Shadow Terminal supports commands like 'help', 'matrix', 'neofetch', 'weather', 'clear', and 'date'.");
-        setActiveTab("guide");
-        setGuideIndex(0);
-      } else if (q.includes("music") || q.includes("sound") || q.includes("song") || q.includes("audio")) {
-        setCustomReply("Synth Deck channels calming lo-fi soundscapes. Control volume or mute anytime from the top bar.");
-        setActiveTab("guide");
-        setGuideIndex(1);
-      } else if (q.includes("resize") || q.includes("move") || q.includes("window")) {
-        setCustomReply("Drag windows by their warm gold title bar. Hover over edges to resize. Double-click any title bar to maximize!");
-      } else if (q.includes("who") || q.includes("about") || q.includes("what is this") || q.includes("temple")) {
-        setCustomReply("You stand within Temple OS — a live 3D Three.js ninja shrine courtyard overlaid with smoked glassmorphism.");
-      } else if (q.includes("wisdom") || q.includes("quote") || q.includes("proverb")) {
-        setActiveTab("wisdom");
-        setWisdomIndex((prev) => (prev + 1) % SHINOBI_WISDOMS.length);
-        setCustomReply(null);
-      } else if (q.includes("file") || q.includes("portfolio") || q.includes("project")) {
-        setCustomReply("Portfolio Files preserves blueprints, engineering case studies, and interface mockups.");
-        setActiveTab("guide");
-        setGuideIndex(2);
-      } else {
-        setCustomReply(`Master, regarding "${q}": Command windows freely, explore applications in the dock, or inspect system metrics.`);
-      }
-      setTimeout(() => setNinjaMood("idle"), 2400);
-    }, 450);
+  const handleCopyText = (id: string, text: string) => {
+    try {
+      navigator.clipboard.writeText(text);
+      setCopiedId(id);
+      setTimeout(() => setCopiedId(null), 2000);
+      soundManager.playClick();
+    } catch {}
   };
 
   return (
@@ -276,7 +373,7 @@ export const NinjaCompanion: React.FC = () => {
     >
       <div className="flex flex-col items-end">
         {/* ==============================================================
-            AESTHETIC SMOKED GLASS THOUGHT & WISDOM SCROLL BOX
+            AESTHETIC SMOKED GLASS GEMINI AI CHAT & WISDOM PANEL
             ============================================================== */}
         <AnimatePresence>
           {isExpanded && (
@@ -285,40 +382,65 @@ export const NinjaCompanion: React.FC = () => {
               animate={{ opacity: 1, scale: 1, y: 0 }}
               exit={{ opacity: 0, scale: 0.88, y: 10 }}
               transition={{ duration: 0.22, ease: "easeOut" }}
-              className="w-[300px] sm:w-[335px] rounded-[18px] border border-[rgba(255,210,125,0.25)] shadow-[inset_0_1px_1px_0_rgba(255,210,125,0.25),0_16px_36px_-8px_rgba(0,0,0,0.65)] backdrop-blur-[16px] bg-[rgba(16,24,42,0.45)] text-[#F8F4EC] font-whyte relative overflow-hidden mb-2 p-3.5"
+              className="w-[320px] sm:w-[390px] md:w-[420px] rounded-[22px] border border-[rgba(255,210,125,0.30)] shadow-[inset_0_1px_1px_0_rgba(255,210,125,0.3),0_20px_45px_-8px_rgba(0,0,0,0.85)] backdrop-blur-[20px] bg-[rgba(16,12,18,0.78)] text-[#F8F4EC] font-whyte relative overflow-hidden mb-2 p-3.5 flex flex-col"
+              style={{
+                maxHeight: "540px",
+              }}
             >
               {/* Subtle Ambient Radial Gold Glow behind text */}
-              <div className="absolute -top-12 left-1/2 -translate-x-1/2 w-56 h-36 bg-[radial-gradient(ellipse_at_center,rgba(255,210,125,0.08)_0%,transparent_70%)] pointer-events-none" />
+              <div className="absolute -top-12 left-1/2 -translate-x-1/2 w-64 h-36 bg-[radial-gradient(ellipse_at_center,rgba(255,210,125,0.12)_0%,transparent_70%)] pointer-events-none" />
 
-              {/* Japanese Decorative Hairline Corner Motifs (Soft Gold Hairline) */}
-              <div className="absolute top-2 left-2 w-2.5 h-2.5 border-t border-l border-[rgba(255,210,125,0.35)] pointer-events-none" />
-              <div className="absolute top-2 right-2 w-2.5 h-2.5 border-t border-r border-[rgba(255,210,125,0.35)] pointer-events-none" />
-              <div className="absolute bottom-2 left-2 w-2.5 h-2.5 border-b border-l border-[rgba(255,210,125,0.35)] pointer-events-none" />
-              <div className="absolute bottom-2 right-2 w-2.5 h-2.5 border-b border-r border-[rgba(255,210,125,0.35)] pointer-events-none" />
+              {/* Japanese Decorative Corner Motifs */}
+              <div className="absolute top-2 left-2 w-2.5 h-2.5 border-t border-l border-[rgba(255,210,125,0.4)] pointer-events-none" />
+              <div className="absolute top-2 right-2 w-2.5 h-2.5 border-t border-r border-[rgba(255,210,125,0.4)] pointer-events-none" />
+              <div className="absolute bottom-2 left-2 w-2.5 h-2.5 border-b border-l border-[rgba(255,210,125,0.4)] pointer-events-none" />
+              <div className="absolute bottom-2 right-2 w-2.5 h-2.5 border-b border-r border-[rgba(255,210,125,0.4)] pointer-events-none" />
 
-              {/* HEADER: Identity, Tab Switcher & Window Controls */}
-              <div className="flex items-center justify-between pb-2 mb-2 border-b border-[rgba(255,210,125,0.18)] relative z-10">
-                {/* Left: Shinobi Title & Status Beacon */}
+              {/* --------------------------------------------------------
+                  HEADER: Identity, Gemini Badge, Tab Switcher & Actions
+                  -------------------------------------------------------- */}
+              <div className="flex items-center justify-between pb-2 mb-2 border-b border-[rgba(255,210,125,0.18)] relative z-10 shrink-0">
+                {/* Left: Shinobi Title & Model Indicator */}
                 <div className="flex items-center space-x-2 min-w-0">
-                  <span className="w-1.5 h-1.5 rounded-full bg-[#ffd27d] animate-pulse shadow-[0_0_8px_#ffd27d] shrink-0" />
+                  <span className="w-2 h-2 rounded-full bg-[#38bdf8] animate-pulse shadow-[0_0_10px_#38bdf8] shrink-0" />
                   <div className="flex flex-col">
-                    <span className="font-whyte-mono text-[9.5px] tracking-[0.18em] uppercase text-[#ffd27d] font-bold">
-                      KAGE · 影の巻物
-                    </span>
+                    <div className="flex items-center space-x-1.5">
+                      <span className="font-whyte-mono text-[10px] tracking-[0.16em] uppercase text-[#ffd27d] font-bold">
+                        KAGE · 影
+                      </span>
+                      <span className="px-1.5 py-0.2 rounded-full bg-gradient-to-r from-[#0284c7]/40 to-[#38bdf8]/30 border border-[#38bdf8]/50 text-[8px] font-whyte-mono text-[#7dd3fc] font-semibold tracking-wider">
+                        GEMINI AI
+                      </span>
+                    </div>
                     <span className="text-[8.5px] font-whyte-mono text-[#F8F4EC]/60 tracking-wider">
-                      {activeTab === "wisdom" ? `Scroll ${wisdomIndex + 1}/${SHINOBI_WISDOMS.length}` : "Guide"}
+                      {apiKey ? "Live Gemini Authorized" : "Frontier AI Ready"}
                     </span>
                   </div>
                 </div>
 
-                {/* Right: Mode Switchers (Wisdom vs Guide) & Monochrome Glyph Actions */}
+                {/* Right: Tabs & Controls */}
                 <div className="flex items-center space-x-1 shrink-0">
+                  {/* Tab: Gemini AI */}
+                  <button
+                    onClick={() => {
+                      soundManager.playClick();
+                      setActiveTab("ai");
+                    }}
+                    className={`px-2 py-0.5 rounded-[6px] text-[9.5px] font-whyte-mono uppercase tracking-wider transition-all border flex items-center space-x-1 ${
+                      activeTab === "ai"
+                        ? "bg-[rgba(56,189,248,0.22)] border-[rgba(56,189,248,0.5)] text-[#7dd3fc] font-medium shadow-[0_0_8px_rgba(56,189,248,0.3)]"
+                        : "bg-[rgba(16,24,42,0.45)] border-[rgba(255,210,125,0.2)] text-[#F8F4EC]/70 hover:text-[#F8F4EC]"
+                    }`}
+                  >
+                    <Bot className="w-2.5 h-2.5" />
+                    <span>AI</span>
+                  </button>
+
                   {/* Tab: Wisdom */}
                   <button
                     onClick={() => {
                       soundManager.playClick();
                       setActiveTab("wisdom");
-                      setCustomReply(null);
                     }}
                     className={`px-2 py-0.5 rounded-[6px] text-[9.5px] font-whyte-mono uppercase tracking-wider transition-all border ${
                       activeTab === "wisdom"
@@ -344,25 +466,20 @@ export const NinjaCompanion: React.FC = () => {
                     案内
                   </button>
 
-                  {/* Audio Mute Toggle */}
+                  {/* API Key Modal Button */}
                   <button
                     onClick={() => {
                       soundManager.playClick();
-                      setIsMuted(!isMuted);
+                      setShowKeyModal(true);
                     }}
-                    title={isMuted ? "Unmute Auto-Wisdom" : "Mute Auto-Wisdom"}
-                    className="p-1 rounded-[6px] hover:bg-[rgba(255,210,125,0.15)] text-[#F8F4EC]/80 hover:text-[#F8F4EC] transition-colors"
+                    title={apiKey ? "Gemini Key Configured" : "Add Gemini API Key"}
+                    className={`p-1 rounded-[6px] transition-colors border ${
+                      apiKey
+                        ? "border-[#38bdf8]/50 text-[#38bdf8] bg-[#38bdf8]/10"
+                        : "border-[rgba(255,210,125,0.2)] text-[#ffd27d] hover:bg-[rgba(255,210,125,0.15)]"
+                    }`}
                   >
-                    {isMuted ? <VolumeX className="w-3.5 h-3.5 text-[#F8F4EC]" /> : <Volume2 className="w-3.5 h-3.5 text-[#F8F4EC]" />}
-                  </button>
-
-                  {/* Next Thought / Wisdom */}
-                  <button
-                    onClick={handleNextWisdom}
-                    title="Reveal Next Wisdom"
-                    className="p-1 rounded-[6px] hover:bg-[rgba(255,210,125,0.15)] text-[#F8F4EC]/80 hover:text-[#F8F4EC] transition-transform active:rotate-45"
-                  >
-                    <RefreshCw className="w-3.5 h-3.5 text-[#F8F4EC]" />
+                    <Key className="w-3.5 h-3.5" />
                   </button>
 
                   {/* Minimize Button */}
@@ -374,138 +491,255 @@ export const NinjaCompanion: React.FC = () => {
                     title="Minimize to Ninja Figure"
                     className="p-1 rounded-[6px] hover:bg-[rgba(255,210,125,0.15)] text-[#F8F4EC]/80 hover:text-[#F8F4EC] transition-colors"
                   >
-                    <Minimize2 className="w-3.5 h-3.5 text-[#F8F4EC]" />
+                    <Minimize2 className="w-3.5 h-3.5" />
                   </button>
                 </div>
               </div>
 
-              {/* BODY: Compressed Aesthetic Thought & Wisdom Display */}
-              <div className="relative z-10 py-1 min-h-[78px] flex flex-col justify-center">
-                {customReply ? (
-                  /* Custom Dialogue Reaction */
-                  <div className="space-y-1">
-                    <div className="flex items-center space-x-1.5 text-[9.5px] font-whyte-mono uppercase tracking-[0.15em] text-[#ffd27d]">
-                      <Sparkles className="w-3 h-3 text-[#F8F4EC] animate-pulse" />
-                      <span>Shinobi Counsel</span>
+              {/* --------------------------------------------------------
+                  API KEY CONFIGURATION POPUP OVERLAY
+                  -------------------------------------------------------- */}
+              {showKeyModal && (
+                <div className="absolute inset-x-2 top-12 z-30 p-3.5 rounded-[16px] bg-[rgba(10,14,24,0.96)] border border-[#38bdf8]/50 shadow-2xl backdrop-blur-xl space-y-2.5">
+                  <div className="flex items-center justify-between">
+                    <div className="flex items-center space-x-1.5 text-xs font-bold text-[#38bdf8]">
+                      <Key className="w-3.5 h-3.5" />
+                      <span>Gemini API Key Authority</span>
                     </div>
-                    <p className="text-xs leading-relaxed text-[#F8F4EC] font-normal drop-shadow-sm">
-                      {customReply}
-                    </p>
+                    <button
+                      onClick={() => setShowKeyModal(false)}
+                      className="text-xs text-[#F8F4EC]/60 hover:text-[#F8F4EC]"
+                    >
+                      ✕
+                    </button>
                   </div>
-                ) : activeTab === "wisdom" ? (
-                  /* Sacred Shinobi Wisdom Mode */
-                  <div className="space-y-1.5">
-                    {/* Japanese Kanji Calligraphy Accent */}
-                    <div className="flex items-center justify-between">
-                      <span className="text-sm sm:text-base font-bold tracking-[0.16em] text-[#ffd27d] drop-shadow-[0_0_8px_rgba(255,210,125,0.4)]">
-                        「 {currentWisdom.kanji} 」
-                      </span>
-                      <span className="text-[9px] font-whyte-mono text-[#F8F4EC]/50 italic tracking-wider">
-                        {currentWisdom.romaji}
-                      </span>
-                    </div>
-
-                    {/* Wisdom Prose */}
-                    <p className="text-xs leading-relaxed text-[#F8F4EC] font-normal drop-shadow-sm select-text pl-2 border-l-2 border-[#ffd27d]/40">
-                      {currentWisdom.text}
-                    </p>
-
-                    {/* Attributed Source */}
-                    <div className="flex items-center justify-end space-x-1 pt-0.5 text-[9px] font-whyte-mono text-[#ffd27d]/80 tracking-wider">
-                      <span>—</span>
-                      <span className="font-medium">{currentWisdom.source}</span>
-                    </div>
+                  <p className="text-[10px] text-[#F8F4EC]/80 leading-relaxed">
+                    Paste your Google Gemini API key to grant Kage full authority to solve any equation, code, and reasoning task with live Gemini 2.5 Flash.
+                  </p>
+                  <input
+                    type="password"
+                    value={tempKeyInput}
+                    onChange={(e) => setTempKeyInput(e.target.value)}
+                    placeholder="AIzaSy..."
+                    className="w-full px-2.5 py-1.5 rounded-[8px] bg-[rgba(16,24,42,0.8)] border border-[rgba(255,210,125,0.3)] text-xs text-[#F8F4EC] outline-none focus:border-[#38bdf8] font-mono"
+                  />
+                  <div className="flex items-center justify-between pt-1">
+                    <a
+                      href="https://aistudio.google.com/"
+                      target="_blank"
+                      rel="noopener noreferrer"
+                      className="text-[9.5px] text-[#38bdf8] hover:underline flex items-center space-x-1"
+                    >
+                      <span>Get Free API Key</span>
+                      <ExternalLink className="w-2.5 h-2.5" />
+                    </a>
+                    <button
+                      onClick={handleSaveKey}
+                      className="px-3 py-1 rounded-[8px] bg-[#38bdf8] hover:bg-[#0284c7] text-[#050b14] text-[10px] font-bold uppercase tracking-wider transition-colors"
+                    >
+                      Save Key
+                    </button>
                   </div>
-                ) : (
-                  /* Shrine Guide & Application Discovery Mode */
-                  <div className="space-y-2">
-                    <div className="flex items-center space-x-1.5">
-                      <span className="px-1.5 py-0.5 rounded-[5px] bg-[rgba(255,210,125,0.18)] border border-[rgba(255,210,125,0.3)] text-[#ffd27d] text-[9px] font-whyte-mono uppercase tracking-wider font-semibold">
-                        {currentGuide.kanji}
-                      </span>
-                      <span className="text-xs font-semibold text-[#F8F4EC] font-whyte tracking-wide">
-                        {currentGuide.title}
-                      </span>
-                    </div>
+                </div>
+              )}
 
-                    <p className="text-xs leading-relaxed text-[#F8F4EC]/90 font-normal drop-shadow-sm pl-2 border-l-2 border-[#ffd27d]/40">
-                      {currentGuide.text}
-                    </p>
-
-                    {currentGuide.actionLabel && currentGuide.appToOpen && (
-                      <button
-                        onClick={() => {
-                          soundManager.playClick();
-                          openWindow(currentGuide.appToOpen!);
-                        }}
-                        className="w-full py-1.5 px-3 rounded-[10px] bg-[rgba(16,24,42,0.6)] hover:bg-[rgba(255,210,125,0.2)] border border-[rgba(255,210,125,0.3)] hover:border-[rgba(255,210,125,0.6)] text-[#F8F4EC] font-whyte-mono text-[11px] uppercase tracking-wider font-semibold transition-all flex items-center justify-center space-x-2"
+              {/* --------------------------------------------------------
+                  TAB 1: GEMINI AI CONVERSATION & EQUATION ENGINE
+                  -------------------------------------------------------- */}
+              {activeTab === "ai" && (
+                <div className="flex-1 flex flex-col min-h-[160px] max-h-[300px] overflow-hidden relative z-10">
+                  {/* Scrollable Chat Area */}
+                  <div
+                    ref={chatScrollRef}
+                    className="flex-1 overflow-y-auto space-y-2.5 pr-1 text-xs select-text scrollbar-thin scrollbar-thumb-[rgba(255,210,125,0.2)]"
+                  >
+                    {messages.map((m) => (
+                      <div
+                        key={m.id}
+                        className={`flex flex-col ${
+                          m.role === "user" ? "items-end" : "items-start"
+                        }`}
                       >
-                        <span>⚡ {currentGuide.actionLabel}</span>
-                        <ArrowRight className="w-3.5 h-3.5 text-[#F8F4EC]" />
-                      </button>
+                        <div
+                          className={`max-w-[92%] rounded-[14px] p-2.5 text-[11.5px] leading-relaxed relative group ${
+                            m.role === "user"
+                              ? "bg-[rgba(255,210,125,0.18)] border border-[rgba(255,210,125,0.35)] text-[#F8F4EC]"
+                              : "bg-[rgba(16,24,42,0.65)] border border-[rgba(56,189,248,0.25)] text-[#F8F4EC]"
+                          }`}
+                        >
+                          {/* Role Tag & Copy Button */}
+                          <div className="flex items-center justify-between text-[9px] font-whyte-mono text-[#ffd27d]/75 pb-1 border-b border-[rgba(255,210,125,0.1)] mb-1.5">
+                            <span className="flex items-center space-x-1">
+                              {m.role === "user" ? (
+                                <span>You</span>
+                              ) : (
+                                <>
+                                  <Sparkles className="w-2.5 h-2.5 text-[#38bdf8]" />
+                                  <span className="text-[#38bdf8]">Kage (Gemini)</span>
+                                </>
+                              )}
+                            </span>
+                            <div className="flex items-center space-x-1.5">
+                              <span>{m.timestamp}</span>
+                              <button
+                                onClick={() => handleCopyText(m.id, m.text)}
+                                title="Copy answer"
+                                className="opacity-60 hover:opacity-100 transition-opacity p-0.5"
+                              >
+                                {copiedId === m.id ? (
+                                  <Check className="w-3 h-3 text-emerald-400" />
+                                ) : (
+                                  <Copy className="w-3 h-3 text-[#F8F4EC]" />
+                                )}
+                              </button>
+                            </div>
+                          </div>
+
+                          {/* Message Body (formatted equations and code) */}
+                          <div className="whitespace-pre-wrap font-sans">
+                            {m.text}
+                          </div>
+                        </div>
+                      </div>
+                    ))}
+
+                    {/* Thinking Indicator */}
+                    {isLoading && (
+                      <div className="flex items-center space-x-2 p-2 rounded-[12px] bg-[rgba(16,24,42,0.5)] border border-[#38bdf8]/30 text-xs text-[#38bdf8]">
+                        <span className="w-2 h-2 rounded-full bg-[#38bdf8] animate-ping" />
+                        <span className="font-whyte-mono text-[10px] tracking-wide animate-pulse">
+                          Channelling Gemini · Calculating equation & reasoning...
+                        </span>
+                      </div>
                     )}
                   </div>
-                )}
+                </div>
+              )}
+
+              {/* --------------------------------------------------------
+                  TAB 2: SACRED SHINOBI WISDOM MODE
+                  -------------------------------------------------------- */}
+              {activeTab === "wisdom" && (
+                <div className="relative z-10 py-1 min-h-[120px] flex flex-col justify-center space-y-2">
+                  <div className="flex items-center justify-between">
+                    <span className="text-sm sm:text-base font-bold tracking-[0.16em] text-[#ffd27d] drop-shadow-[0_0_8px_rgba(255,210,125,0.4)]">
+                      「 {currentWisdom.kanji} 」
+                    </span>
+                    <span className="text-[9px] font-whyte-mono text-[#F8F4EC]/50 italic tracking-wider">
+                      {currentWisdom.romaji}
+                    </span>
+                  </div>
+
+                  <p className="text-xs leading-relaxed text-[#F8F4EC] font-normal select-text pl-2 border-l-2 border-[#ffd27d]/40">
+                    {currentWisdom.text}
+                  </p>
+
+                  <div className="flex items-center justify-between pt-1">
+                    <span className="text-[9px] font-whyte-mono text-[#ffd27d]/75">
+                      Scroll {wisdomIndex + 1}/{SHINOBI_WISDOMS.length}
+                    </span>
+                    <button
+                      onClick={handleNextWisdom}
+                      className="px-2.5 py-1 rounded-[8px] bg-[rgba(255,210,125,0.15)] hover:bg-[rgba(255,210,125,0.3)] text-[10px] font-whyte-mono text-[#F8F4EC] flex items-center space-x-1"
+                    >
+                      <RefreshCw className="w-2.5 h-2.5" />
+                      <span>Next Scroll</span>
+                    </button>
+                  </div>
+                </div>
+              )}
+
+              {/* --------------------------------------------------------
+                  TAB 3: SHRINE SYSTEM GUIDE MODE
+                  -------------------------------------------------------- */}
+              {activeTab === "guide" && (
+                <div className="relative z-10 py-1 min-h-[120px] flex flex-col justify-center space-y-2">
+                  <div className="flex items-center space-x-1.5">
+                    <span className="px-1.5 py-0.5 rounded-[5px] bg-[rgba(255,210,125,0.18)] border border-[rgba(255,210,125,0.3)] text-[#ffd27d] text-[9px] font-whyte-mono uppercase tracking-wider font-semibold">
+                      {currentGuide.kanji}
+                    </span>
+                    <span className="text-xs font-semibold text-[#F8F4EC] font-whyte tracking-wide">
+                      {currentGuide.title}
+                    </span>
+                  </div>
+
+                  <p className="text-xs leading-relaxed text-[#F8F4EC]/90 font-normal pl-2 border-l-2 border-[#ffd27d]/40">
+                    {currentGuide.text}
+                  </p>
+
+                  {currentGuide.actionLabel && currentGuide.appToOpen && (
+                    <button
+                      onClick={() => {
+                        soundManager.playClick();
+                        openWindow(currentGuide.appToOpen!);
+                      }}
+                      className="w-full py-1.5 px-3 rounded-[10px] bg-[rgba(16,24,42,0.6)] hover:bg-[rgba(255,210,125,0.2)] border border-[rgba(255,210,125,0.3)] hover:border-[rgba(255,210,125,0.6)] text-[#F8F4EC] font-whyte-mono text-[11px] uppercase tracking-wider font-semibold transition-all flex items-center justify-center space-x-2"
+                    >
+                      <span>⚡ {currentGuide.actionLabel}</span>
+                      <ArrowRight className="w-3.5 h-3.5 text-[#F8F4EC]" />
+                    </button>
+                  )}
+                </div>
+              )}
+
+              {/* --------------------------------------------------------
+                  QUICK PROMPT CHIPS (Equations, Coding & Actions)
+                  -------------------------------------------------------- */}
+              <div className="flex flex-wrap gap-1 pt-2 pb-1.5 border-t border-[rgba(255,210,125,0.15)] relative z-10 shrink-0">
+                <button
+                  onClick={() => handleSendQuery("Solve: 4x^2 - 16 = 0 step by step")}
+                  className="px-2 py-0.5 rounded-[7px] bg-[rgba(56,189,248,0.15)] hover:bg-[rgba(56,189,248,0.3)] border border-[#38bdf8]/30 text-[9.5px] text-[#7dd3fc] transition-all font-whyte-mono flex items-center space-x-1"
+                >
+                  <span>🧮 Solve: 4x² - 16 = 0</span>
+                </button>
+                <button
+                  onClick={() => handleSendQuery("Calculate: integral of x * e^x dx")}
+                  className="px-2 py-0.5 rounded-[7px] bg-[rgba(56,189,248,0.15)] hover:bg-[rgba(56,189,248,0.3)] border border-[#38bdf8]/30 text-[9.5px] text-[#7dd3fc] transition-all font-whyte-mono flex items-center space-x-1"
+                >
+                  <span>∫ x·e^x dx</span>
+                </button>
+                <button
+                  onClick={() => handleSendQuery("Write a Python script for binary search with explanation")}
+                  className="px-2 py-0.5 rounded-[7px] bg-[rgba(16,24,42,0.45)] hover:bg-[rgba(255,210,125,0.18)] border border-[rgba(255,210,125,0.22)] text-[9.5px] text-[#F8F4EC]/80 hover:text-[#F8F4EC] transition-all font-whyte-mono"
+                >
+                  💻 Python Binary Search
+                </button>
+                <button
+                  onClick={() => handleSendQuery("Open the shadow terminal and show commands")}
+                  className="px-2 py-0.5 rounded-[7px] bg-[rgba(16,24,42,0.45)] hover:bg-[rgba(255,210,125,0.18)] border border-[rgba(255,210,125,0.22)] text-[9.5px] text-[#F8F4EC]/80 hover:text-[#F8F4EC] transition-all font-whyte-mono"
+                >
+                  ⚡ Open Terminal
+                </button>
               </div>
 
-              {/* QUICK SUGGESTION CHIPS (Smoked Glass Squircles) */}
-              <div className="flex flex-wrap gap-1 pt-2 pb-1.5 border-t border-[rgba(255,210,125,0.15)] relative z-10">
-                <button
-                  onClick={handleNextWisdom}
-                  className="px-2 py-0.5 rounded-[7px] bg-[rgba(16,24,42,0.45)] hover:bg-[rgba(255,210,125,0.18)] border border-[rgba(255,210,125,0.22)] hover:border-[rgba(255,210,125,0.5)] text-[9.5px] text-[#F8F4EC]/80 hover:text-[#F8F4EC] transition-all font-whyte-mono flex items-center space-x-1"
-                >
-                  <Sparkles className="w-2.5 h-2.5 text-[#F8F4EC]" />
-                  <span>Next Wisdom</span>
-                </button>
-                <button
-                  onClick={() => {
-                    soundManager.playClick();
-                    openWindow("terminal");
-                  }}
-                  className="px-2 py-0.5 rounded-[7px] bg-[rgba(16,24,42,0.45)] hover:bg-[rgba(255,210,125,0.18)] border border-[rgba(255,210,125,0.22)] hover:border-[rgba(255,210,125,0.5)] text-[9.5px] text-[#F8F4EC]/80 hover:text-[#F8F4EC] transition-all font-whyte-mono"
-                >
-                  ⚡ Terminal
-                </button>
-                <button
-                  onClick={() => {
-                    soundManager.playClick();
-                    openWindow("music");
-                  }}
-                  className="px-2 py-0.5 rounded-[7px] bg-[rgba(16,24,42,0.45)] hover:bg-[rgba(255,210,125,0.18)] border border-[rgba(255,210,125,0.22)] hover:border-[rgba(255,210,125,0.5)] text-[9.5px] text-[#F8F4EC]/80 hover:text-[#F8F4EC] transition-all font-whyte-mono"
-                >
-                  🎵 Music
-                </button>
-                <button
-                  onClick={() => {
-                    soundManager.playClick();
-                    openWindow("files");
-                  }}
-                  className="px-2 py-0.5 rounded-[7px] bg-[rgba(16,24,42,0.45)] hover:bg-[rgba(255,210,125,0.18)] border border-[rgba(255,210,125,0.22)] hover:border-[rgba(255,210,125,0.5)] text-[9.5px] text-[#F8F4EC]/80 hover:text-[#F8F4EC] transition-all font-whyte-mono"
-                >
-                  📂 Archives
-                </button>
-              </div>
-
-              {/* INTERACTIVE SHINOBI COUNSEL INPUT */}
-              <form onSubmit={handleAskQuestion} className="flex items-center space-x-1.5 pt-1 relative z-10">
+              {/* --------------------------------------------------------
+                  INTERACTIVE INPUT: Full Authority Gemini Question Box
+                  -------------------------------------------------------- */}
+              <form
+                onSubmit={(e) => {
+                  e.preventDefault();
+                  handleSendQuery();
+                }}
+                className="flex items-center space-x-1.5 pt-1 relative z-10 shrink-0"
+              >
                 <input
                   type="text"
                   value={userQuery}
                   onChange={(e) => setUserQuery(e.target.value)}
-                  placeholder="Seek counsel from the shinobi..."
-                  className="w-full bg-[rgba(16,24,42,0.45)] border border-[rgba(255,210,125,0.25)] focus:border-[rgba(255,210,125,0.6)] rounded-[9px] px-2.5 py-1.5 text-xs text-[#F8F4EC] placeholder-[#F8F4EC]/40 outline-none transition-all font-whyte"
+                  placeholder="Ask any equation, code, or question..."
+                  className="w-full bg-[rgba(16,24,42,0.55)] border border-[rgba(255,210,125,0.25)] focus:border-[#38bdf8] rounded-[10px] px-2.5 py-1.5 text-xs text-[#F8F4EC] placeholder-[#F8F4EC]/40 outline-none transition-all font-whyte"
                 />
                 <button
                   type="submit"
-                  disabled={!userQuery.trim()}
-                  className="p-1.5 rounded-[9px] bg-[rgba(16,24,42,0.55)] hover:bg-[rgba(255,210,125,0.2)] disabled:opacity-30 border border-[rgba(255,210,125,0.25)] text-[#F8F4EC] hover:text-[#ffd27d] transition-all shrink-0"
+                  disabled={!userQuery.trim() || isLoading}
+                  className="p-1.5 rounded-[10px] bg-[rgba(56,189,248,0.25)] hover:bg-[#38bdf8] hover:text-[#050b14] disabled:opacity-30 border border-[#38bdf8]/50 text-[#7dd3fc] transition-all shrink-0 cursor-pointer"
                 >
-                  <Send className="w-3.5 h-3.5 text-[#F8F4EC]" />
+                  <Send className="w-3.5 h-3.5" />
                 </button>
               </form>
 
               {/* Thought Box Tail Pointer toward Ninja Figure */}
-              <div className="absolute -bottom-1.5 right-10 w-3 h-3 bg-[rgba(16,24,42,0.45)] backdrop-blur-[16px] border-r border-b border-[rgba(255,210,125,0.25)] transform rotate-45 pointer-events-none" />
+              <div className="absolute -bottom-1.5 right-10 w-3 h-3 bg-[rgba(16,12,18,0.78)] border-r border-b border-[rgba(255,210,125,0.3)] transform rotate-45 pointer-events-none" />
             </motion.div>
           )}
         </AnimatePresence>
@@ -518,7 +752,7 @@ export const NinjaCompanion: React.FC = () => {
           className={`group relative cursor-pointer flex flex-col items-center justify-center transition-transform duration-300 ${
             isJumping ? "-translate-y-4 scale-110" : "hover:scale-105"
           }`}
-          title={isExpanded ? "Click to meditate / cycle shinobi wisdom" : "Kage · Shinobi Companion (Click to open)"}
+          title={isExpanded ? "Click to meditate / cycle shinobi wisdom" : "Kage · Gemini AI Companion (Click to open)"}
         >
           {/* Ambient Ground Shadow & Soft Lantern Halo */}
           <div className="absolute bottom-2 w-20 h-6 bg-black/70 blur-md rounded-full pointer-events-none" />
@@ -648,190 +882,102 @@ export const NinjaCompanion: React.FC = () => {
                 <line x1="104" y1="168" x2="88" y2="175" stroke="#252533" strokeWidth="1.2" />
 
                 <path d="M 62 182 L 60 187 L 76 187 L 74 182 Z" fill="#050508" stroke="#1c1c24" strokeWidth="1" />
-                <line x1="68" y1="184" x2="68" y2="187" stroke="#ffd27d" strokeWidth="0.8" />
-
-                <path d="M 84 182 L 84 187 L 100 187 L 98 182 Z" fill="#050508" stroke="#1c1c24" strokeWidth="1" />
-                <line x1="92" y1="184" x2="92" y2="187" stroke="#ffd27d" strokeWidth="0.8" />
+                <path d="M 84 182 L 82 187 L 98 187 L 96 182 Z" fill="#050508" stroke="#1c1c24" strokeWidth="1" />
+                <line x1="68" y1="184" x2="68" y2="187" stroke="#1f1f2d" strokeWidth="0.8" />
+                <line x1="90" y1="184" x2="90" y2="187" stroke="#1f1f2d" strokeWidth="0.8" />
               </g>
 
-              {/* 5. Ninja Torso (Shinobi Uwagi Jacket in Black) */}
+              {/* 5. Torso & Shinobi Shozoku Tunic */}
               <g id="ninja-torso">
                 <path
-                  d="M 48 94 L 112 94 L 104 140 L 56 140 Z"
-                  fill="#0c0c12"
-                  stroke="#1f1f28"
-                  strokeWidth="1"
-                />
-
-                <path
-                  d="M 52 92 L 82 136 L 60 136 L 46 96 Z"
+                  d="M 52 88 L 108 88 L 102 138 L 58 138 Z"
                   fill="url(#ninjaBlackCowl)"
-                  stroke="#282836"
+                  stroke="#181822"
                   strokeWidth="1"
                 />
 
-                <path
-                  d="M 108 92 L 78 136 L 100 136 L 114 96 Z"
-                  fill="url(#ninjaBlackDark)"
-                  stroke="#22222d"
-                  strokeWidth="1"
-                />
+                {/* V-Neck Kimono Wrap Collar */}
+                <path d="M 64 88 L 80 120 L 76 122 L 58 88 Z" fill="#1e1e28" />
+                <path d="M 96 88 L 78 123 L 84 125 L 102 88 Z" fill="#14141e" />
 
-                <polygon points="76,94 84,94 80,108" fill="#040406" />
-
-                <rect
-                  x="54" y="128"
-                  width="52" height="11"
-                  rx="2.5"
-                  fill="#151520"
-                  stroke="#2c2c3c"
-                  strokeWidth="1"
-                />
-
-                <path d="M 76 139 L 74 154 L 80 152 L 78 139 Z" fill="#1e1e2c" stroke="#2c2c3c" strokeWidth="0.8" />
-                <path d="M 80 139 L 83 151 L 87 149 L 83 139 Z" fill="#14141e" stroke="#222230" strokeWidth="0.8" />
-
-                <g id="belt-shuriken" transform="translate(62, 131) scale(0.65)">
-                  <polygon points="8,0 10,6 16,8 10,10 8,16 6,10 0,8 6,6" fill="#2d2d3c" stroke="#ffd27d" strokeWidth="0.8" />
-                </g>
-                <g id="belt-shuriken-2" transform="translate(90, 131) scale(0.65)">
-                  <polygon points="8,0 10,6 16,8 10,10 8,16 6,10 0,8 6,6" fill="#2d2d3c" stroke="#ffd27d" strokeWidth="0.8" />
-                </g>
+                {/* Dark Charcoal Sash Belt (Obi) with Gold Accent Knot */}
+                <rect x="56" y="122" width="48" height="12" rx="2" fill="#0a0a0f" stroke="#2c2c3b" strokeWidth="0.8" />
+                <circle cx="80" cy="128" r="3.2" fill="url(#goldAcc)" />
+                <path d="M 78 131 L 76 148 L 79 148 L 81 131 Z" fill="#0c0c14" />
+                <path d="M 81 131 L 84 146 L 81 146 L 79 131 Z" fill="#1a1a24" />
               </g>
 
-              {/* 6. Arms & Hands */}
+              {/* 6. Arms & Forearm Guards (Tekko) */}
               <g id="ninja-arms">
                 <path
-                  d="M 48 94 Q 32 108 42 126 Q 52 134 68 126 Q 58 116 54 98 Z"
+                  d="M 54 90 L 38 118 L 46 130 L 60 102 Z"
                   fill="url(#ninjaBlackDark)"
-                  stroke="#22222f"
+                  stroke="#1b1b26"
                   strokeWidth="1"
                 />
-                <line x1="42" y1="116" x2="56" y2="124" stroke="#2c2c3e" strokeWidth="1.2" />
-                <line x1="44" y1="122" x2="58" y2="130" stroke="#2c2c3e" strokeWidth="1.2" />
-                <circle cx="68" cy="126" r="5" fill="#09090d" stroke="#20202c" strokeWidth="1" />
-                <g transform="translate(65, 123) scale(0.6)">
-                  <polygon points="6,0 7.5,4.5 12,6 7.5,7.5 6,12 4.5,7.5 0,6 4.5,4.5" fill="#36364a" stroke="#ffd27d" strokeWidth="1" />
-                </g>
+                <circle cx="43" cy="128" r="5.5" fill="#0b0b10" stroke="#252535" strokeWidth="1" />
 
                 <path
-                  d="M 112 94 Q 128 108 118 126 Q 108 134 92 126 Q 102 116 106 98 Z"
-                  fill="#0c0c12"
-                  stroke="#1c1c26"
+                  d="M 106 90 L 122 118 L 114 130 L 100 102 Z"
+                  fill="url(#ninjaBlackDark)"
+                  stroke="#1b1b26"
                   strokeWidth="1"
                 />
-                <line x1="118" y1="116" x2="104" y2="124" stroke="#282838" strokeWidth="1.2" />
-                <line x1="116" y1="122" x2="102" y2="130" stroke="#282838" strokeWidth="1.2" />
-                <circle cx="92" cy="126" r="5" fill="#07070a" stroke="#1c1c26" strokeWidth="1" />
+                <circle cx="117" cy="128" r="5.5" fill="#0b0b10" stroke="#252535" strokeWidth="1" />
               </g>
 
-              {/* 7. Layered Scarf / Cowl Wrap */}
-              <g id="ninja-cowl-wrap">
-                <path
-                  d="M 52 86 Q 80 95 108 86 L 112 102 Q 80 110 48 102 Z"
-                  fill="url(#ninjaBlackCowl)"
-                  stroke="#2b2b3b"
-                  strokeWidth="1.2"
-                />
-                <path
-                  d="M 52 86 Q 80 95 108 86"
-                  stroke="rgba(255,210,125,0.4)"
-                  strokeWidth="1"
-                  fill="none"
-                />
-              </g>
-
-              {/* 8. Head, Hood, Forehead Guard & Mask */}
+              {/* 7. Ninja Head, Cowl Mask & Hitai-Ate (Forehead Plate) */}
               <g id="ninja-head">
+                {/* Cowl Hood */}
+                <ellipse cx="80" cy="58" rx="28" ry="30" fill="url(#ninjaBlackCowl)" stroke="#1a1a26" strokeWidth="1" />
+
+                {/* Face Opening for Eyes */}
+                <ellipse cx="80" cy="57" rx="18" ry="11" fill="#0e0e14" />
+
+                {/* Eyes - Dynamic based on mood */}
+                {ninjaMood === "thinking" ? (
+                  /* Meditating / Chakra Eyes (Closed serene arcs) */
+                  <g>
+                    <path d="M 68 57 Q 73 60 78 57" stroke="#38bdf8" strokeWidth="2" strokeLinecap="round" fill="none" />
+                    <path d="M 82 57 Q 87 60 92 57" stroke="#38bdf8" strokeWidth="2" strokeLinecap="round" fill="none" />
+                  </g>
+                ) : ninjaMood === "happy" ? (
+                  /* Happy Joyful Arcs */
+                  <g>
+                    <path d="M 68 58 Q 73 54 78 58" stroke="#ffd27d" strokeWidth="2" strokeLinecap="round" fill="none" />
+                    <path d="M 82 58 Q 87 54 92 58" stroke="#ffd27d" strokeWidth="2" strokeLinecap="round" fill="none" />
+                  </g>
+                ) : (
+                  /* Focused Piercing Eyes */
+                  <g>
+                    {/* Left Eye */}
+                    <ellipse cx="73" cy="56" rx="4.5" ry="3" fill="#ffffff" />
+                    <circle cx="74" cy="56" r="2.2" fill="#0a0a0f" />
+                    <circle cx="75" cy="55" r="0.9" fill="#ffd27d" />
+
+                    {/* Right Eye */}
+                    <ellipse cx="87" cy="56" rx="4.5" ry="3" fill="#ffffff" />
+                    <circle cx="86" cy="56" r="2.2" fill="#0a0a0f" />
+                    <circle cx="85" cy="55" r="0.9" fill="#ffd27d" />
+                  </g>
+                )}
+
+                {/* Lower Mask Wrap */}
                 <path
-                  d="M 80 28 C 52 28 42 46 42 70 C 42 90 52 102 80 102 C 108 102 118 90 118 70 C 118 46 108 28 80 28 Z"
-                  fill="url(#ninjaBlackCowl)"
-                  stroke="#252534"
-                  strokeWidth="1.4"
-                />
-
-                <rect
-                  x="50" y="46"
-                  width="60" height="13"
-                  rx="3.5"
-                  fill="#12121a"
-                  stroke="#242432"
-                  strokeWidth="1"
-                />
-
-                <rect
-                  x="56" y="47.5"
-                  width="48" height="10"
-                  rx="2.5"
-                  fill="url(#ninjaHitaiAte)"
-                  stroke="#3a3a4c"
+                  d="M 62 62 Q 80 66 98 62 L 96 74 Q 80 82 64 74 Z"
+                  fill="#08080c"
+                  stroke="#1c1c24"
                   strokeWidth="0.8"
                 />
 
-                <polygon
-                  points="80,49 82,51.5 85,51.5 83,53.5 84,56 80,54.5 76,56 77,53.5 75,51.5 78,51.5"
-                  fill="url(#goldAcc)"
-                />
-
-                <path
-                  d="M 52 61 Q 80 63 108 61 L 106 74 Q 80 77 54 74 Z"
-                  fill="#030305"
-                />
-
-                <g className="animate-ninja-blink origin-[80px_68px]">
-                  {ninjaMood === "happy" ? (
-                    <>
-                      <path
-                        d="M 64 70 Q 70 63 76 70"
-                        stroke="#ffd27d"
-                        strokeWidth="2.4"
-                        strokeLinecap="round"
-                        fill="none"
-                      />
-                      <path
-                        d="M 84 70 Q 90 63 96 70"
-                        stroke="#ffd27d"
-                        strokeWidth="2.4"
-                        strokeLinecap="round"
-                        fill="none"
-                      />
-                    </>
-                  ) : (
-                    <>
-                      <ellipse cx="70" cy="67.5" rx="5" ry="2.8" fill="#F8F4EC" />
-                      <circle cx="71.5" cy="67.5" r="1.8" fill="#ffd27d" />
-                      <circle cx="72.2" cy="66.7" r="0.6" fill="#ffffff" />
-
-                      <ellipse cx="90" cy="67.5" rx="5" ry="2.8" fill="#F8F4EC" />
-                      <circle cx="88.5" cy="67.5" r="1.8" fill="#ffd27d" />
-                      <circle cx="89.2" cy="66.7" r="0.6" fill="#ffffff" />
-                    </>
-                  )}
-                </g>
-
-                <path
-                  d="M 48 72 Q 80 75 112 72 L 104 96 Q 80 102 56 96 Z"
-                  fill="url(#ninjaBlackDark)"
-                  stroke="#262634"
-                  strokeWidth="1.2"
-                />
-                <line
-                  x1="80" y1="74"
-                  x2="80" y2="94"
-                  stroke="#1e1e2a"
-                  strokeWidth="1.2"
-                  strokeLinecap="round"
-                />
+                {/* Metallic Shinobi Forehead Protector (Hitai-ate) */}
+                <rect x="62" y="38" width="36" height="8" rx="2" fill="url(#ninjaHitaiAte)" stroke="#ffd27d" strokeWidth="0.8" />
+                {/* Engraved Clan Mon / Kanji in Gold */}
+                <circle cx="80" cy="42" r="2.4" fill="none" stroke="#ffd27d" strokeWidth="0.8" />
+                <line x1="80" y1="40" x2="80" y2="44" stroke="#ffd27d" strokeWidth="0.6" />
+                <line x1="78" y1="42" x2="82" y2="42" stroke="#ffd27d" strokeWidth="0.6" />
               </g>
             </svg>
-
-            <span className="absolute top-2 right-4 w-2.5 h-2.5 rounded-full bg-[#ffd27d] border-2 border-black animate-pulse shadow-[0_0_8px_#ffd27d]" />
-          </div>
-
-          {/* Name Plate beneath Ninja */}
-          <div className="mt-1 px-3 py-0.5 rounded-full bg-[rgba(10,14,24,0.9)] border border-[rgba(255,210,125,0.35)] backdrop-blur-md text-[9px] font-whyte-mono uppercase tracking-[0.2em] text-[#ffd27d] group-hover:border-[#ffd27d] transition-all flex items-center space-x-1.5 shadow-[0_4px_12px_rgba(0,0,0,0.5)]">
-            <span className="w-1.5 h-1.5 rounded-full bg-[#ffd27d]" />
-            <span>KAGE · 影</span>
           </div>
         </div>
       </div>
