@@ -100,7 +100,7 @@ export async function GET(req: NextRequest) {
 
     const contentType = response.headers.get("content-type") || "text/html";
 
-    // Cleaned response headers: strip all frame-busting & ancestor restrictions
+    // Cleaned response headers: strip all frame-busting, encoding & ancestor restrictions
     const cleanedHeaders = new Headers();
     response.headers.forEach((val, key) => {
       const lk = key.toLowerCase();
@@ -111,7 +111,10 @@ export async function GET(req: NextRequest) {
         lk === "cross-origin-opener-policy" ||
         lk === "cross-origin-embedder-policy" ||
         lk === "cross-origin-resource-policy" ||
-        lk === "x-content-type-options"
+        lk === "x-content-type-options" ||
+        lk === "content-encoding" ||
+        lk === "content-length" ||
+        lk === "transfer-encoding"
       ) {
         return;
       }
