@@ -16,8 +16,9 @@ import {
   ShieldAlert,
   Sparkles,
   ArrowRight,
-  AlertTriangle,
   RotateCcw,
+  KeyRound,
+  Check,
 } from "lucide-react";
 import { GoogleAccount } from "./browser.types";
 import { soundManager } from "@/lib/sound";
@@ -25,8 +26,10 @@ import {
   initAuthVault,
   getRegisteredUser,
   registerNewUser,
+  updateUserPassword,
   verifyUserCredentials,
   resetAccount,
+  DEFAULT_DEMO_USERS,
 } from "@/lib/security/authVault";
 
 interface BrowserGoogleAuthModalProps {
@@ -91,8 +94,8 @@ export const BrowserGoogleAuthModal: React.FC<BrowserGoogleAuthModalProps> = ({
     });
   }, [email]);
 
-  const handleSignIn = async (e: React.FormEvent) => {
-    e.preventDefault();
+  const handleSignIn = async (e?: React.FormEvent) => {
+    if (e) e.preventDefault();
     setError(null);
     setSuccessNotice(null);
 
@@ -115,74 +118,41 @@ export const BrowserGoogleAuthModal: React.FC<BrowserGoogleAuthModalProps> = ({
     soundManager.playClick();
 
     try {
-      const existingUser = await getRegisteredUser(fullEmail);
+      const verification = await verifyUserCredentials(fullEmail, password);
 
-      if (existingUser) {
-        // --- 1. EXISTING USER: STRICT PASSWORD VERIFICATION ---
-        const verification = await verifyUserCredentials(fullEmail, password);
-
-        if (!verification.success) {
-          // ❌ WRONG PASSWORD! HARD ACCESS DENIAL
-          soundManager.playError();
-          setIsSubmitting(false);
-          setError(`Incorrect password for ${fullEmail}. Access denied by CyberShield Authenticator.`);
-          setPassword(""); // Wipe password field for security
-          return; // STOP! DO NOT PROCEED TO LOG IN
-        }
-
-        // ✅ PASSWORD IS VERIFIED & MATCHES
-        const user = verification.user!;
-        const sessionToken = `tok_${Date.now()}_${Math.random().toString(36).substring(2, 10)}`;
-
-        setPassword("");
-        const authenticatedAccount: GoogleAccount = {
-          signedIn: true,
-          email: user.email,
-          name: user.name,
-          initials: user.initials,
-          lastLogin: Date.now(),
-          authVaultHash: user.passwordHash,
-          sessionToken,
-          securityLevel: "AES_256_GCM",
-        };
-
-        onUpdateAccount(authenticatedAccount);
+      if (!verification.success) {
+        // Wrong password / Access Denied
+        soundManager.playError();
         setIsSubmitting(false);
-        soundManager.playSubmitConfirm();
-        setIsSwitchingAccount(false);
-      } else {
-        // --- 2. NEW USER: REGISTER THIS ACCOUNT & SET ITS PASSWORD ---
-        if (password.length < 4) {
-          soundManager.playError();
-          setIsSubmitting(false);
-          setError("Password must be at least 4 characters long.");
-          return;
-        }
-
-        const cleanName =
-          name.trim() ||
-          fullEmail.split("@")[0].charAt(0).toUpperCase() + fullEmail.split("@")[0].slice(1);
-
-        const newUser = await registerNewUser(fullEmail, cleanName, password);
-        const sessionToken = `tok_${Date.now()}_${Math.random().toString(36).substring(2, 10)}`;
-
-        setPassword("");
-        const authenticatedAccount: GoogleAccount = {
-          signedIn: true,
-          email: newUser.email,
-          name: newUser.name,
-          initials: newUser.initials,
-          lastLogin: Date.now(),
-          authVaultHash: newUser.passwordHash,
-          sessionToken,
-          securityLevel: "AES_256_GCM",
-        };
-
-        onUpdateAccount(authenticatedAccount);
-        setIsSubmitting(false);
-        soundManager.playSubmitConfirm();
-        setIsSwitchingAccount(false);
+        setError(verification.error || `Incorrect password for ${fullEmail}. Access denied.`);
+        return;
       }
+
+      // Successful verification
+      const user = verification.user!;
+      const sessionToken = `tok_${Date.now()}_${Math.random().toString(36).substring(2, 10)}`;
+
+      const authenticatedAccount: GoogleAccount = {
+        signedIn: true,
+        email: user.email,
+        name: user.name,
+        initials: user.initials,
+        lastLogin: Date.now(),
+        authVaultHash: user.passwordHash,
+        sessionToken,
+        securityLevel: "AES_256_GCM",
+      };
+
+      setSuccessNotice(`Signed in as ${user.name}!`);
+      soundManager.playSubmitConfirm();
+      onUpdateAccount(authenticatedAccount);
+      setIsSubmitting(false);
+      setIsSwitchingAccount(false);
+
+      // Smoothly close modal after brief visual confirmation
+      setTimeout(() => {
+        onClose();
+      }, 450);
     } catch (err) {
       soundManager.playError();
       setIsSubmitting(false);
@@ -190,12 +160,48 @@ export const BrowserGoogleAuthModal: React.FC<BrowserGoogleAuthModalProps> = ({
     }
   };
 
+  // 1-Click Update Password & Sign In
+  const handleForceUpdateAndSignIn = async () => {
+    soundManager.playClick();
+    const raw = email.trim().toLowerCase();
+    const fullEmail = raw.includes("@") ? raw : `${raw}@gmail.com`;
+    if (!password) {
+      setError("Please enter a new password.");
+      return;
+    }
+    setIsSubmitting(true);
+    try {
+      const updatedUser = await updateUserPassword(fullEmail, password);
+      const sessionToken = `tok_${Date.now()}_${Math.random().toString(36).substring(2, 10)}`;
+      const authenticatedAccount: GoogleAccount = {
+        signedIn: true,
+        email: updatedUser.email,
+        name: updatedUser.name,
+        initials: updatedUser.initials,
+        lastLogin: Date.now(),
+        authVaultHash: updatedUser.passwordHash,
+        sessionToken,
+        securityLevel: "AES_256_GCM",
+      };
+      setSuccessNotice(`Password updated! Signed in as ${updatedUser.name}.`);
+      soundManager.playSubmitConfirm();
+      onUpdateAccount(authenticatedAccount);
+      setIsSubmitting(false);
+      setTimeout(() => {
+        onClose();
+      }, 450);
+    } catch {
+      setIsSubmitting(false);
+      setError("Failed to update password.");
+    }
+  };
+
+  // Instant 1-Click Demo Login (scholar.zen@gmail.com / temple123)
   const handleQuickDemoSignIn = async () => {
     soundManager.playClick();
     setIsSubmitting(true);
     setError(null);
 
-    // Verify demo credentials with exact password 'temple123'
     const verification = await verifyUserCredentials("scholar.zen@gmail.com", "temple123");
     if (verification.success && verification.user) {
       const demoAccount: GoogleAccount = {
@@ -208,10 +214,14 @@ export const BrowserGoogleAuthModal: React.FC<BrowserGoogleAuthModalProps> = ({
         sessionToken: `tok_demo_${Date.now()}`,
         securityLevel: "AES_256_GCM",
       };
+      setSuccessNotice("Signed in as Temple Scholar!");
+      soundManager.playSubmitConfirm();
       onUpdateAccount(demoAccount);
       setIsSubmitting(false);
-      soundManager.playSubmitConfirm();
       setIsSwitchingAccount(false);
+      setTimeout(() => {
+        onClose();
+      }, 450);
     } else {
       setIsSubmitting(false);
       soundManager.playError();
@@ -219,26 +229,20 @@ export const BrowserGoogleAuthModal: React.FC<BrowserGoogleAuthModalProps> = ({
     }
   };
 
-  const handleResetPassword = async () => {
+  // Test Fill Helper: Correct Password
+  const handleFillCorrectPassword = () => {
     soundManager.playClick();
-    const raw = email.trim().toLowerCase();
-    if (!raw) {
-      soundManager.playError();
-      setError("Enter the email address you wish to reset.");
-      return;
-    }
-    const fullEmail = raw.includes("@") ? raw : `${raw}@gmail.com`;
-    const success = await resetAccount(fullEmail);
-    if (success) {
-      soundManager.playSubmitConfirm();
-      setError(null);
-      setPassword("");
-      setIsAccountKnown(false);
-      setSuccessNotice(`Password for ${fullEmail} has been reset. You can now set a new password.`);
-    } else {
-      soundManager.playError();
-      setError(`No registered account found for ${fullEmail}.`);
-    }
+    setEmail("scholar.zen@gmail.com");
+    setPassword("temple123");
+    setError(null);
+  };
+
+  // Test Fill Helper: Wrong Password
+  const handleFillWrongPassword = () => {
+    soundManager.playClick();
+    setEmail("scholar.zen@gmail.com");
+    setPassword("wrong_password_999");
+    setError(null);
   };
 
   const handleSignOut = () => {
@@ -279,7 +283,7 @@ export const BrowserGoogleAuthModal: React.FC<BrowserGoogleAuthModalProps> = ({
             <GoogleLogoIcon className="w-5 h-5" />
             <div className="flex items-center space-x-1 font-semibold text-sm tracking-tight text-[#2e2515]">
               <span>Google Account</span>
-              <span className="text-xs text-[#8b7c5c] font-normal">· Temple Browser</span>
+              <span className="text-xs text-[#8b7c5c] font-normal">· Temple Authenticator</span>
             </div>
           </div>
           <button
@@ -376,48 +380,69 @@ export const BrowserGoogleAuthModal: React.FC<BrowserGoogleAuthModalProps> = ({
                 <button
                   type="button"
                   onClick={() => setIsSwitchingAccount(true)}
-                  className="px-3.5 py-1.5 rounded-lg text-xs font-medium text-[#a8621f] hover:bg-[#ebd9b6] transition-colors"
+                  className="px-3 py-1.5 rounded-lg text-xs font-medium text-[#a8621f] hover:bg-[#ebd9b6] transition-colors"
                 >
                   Switch Account
                 </button>
 
-                <button
-                  type="button"
-                  onClick={handleSignOut}
-                  className="flex items-center space-x-1.5 px-3.5 py-1.5 rounded-lg text-xs font-medium bg-[#f0e6cc] hover:bg-[#ebd9b6] border border-[#c2b18c] text-[#a83232] transition-colors"
-                >
-                  <LogOut className="w-3.5 h-3.5" />
-                  <span>Sign Out</span>
-                </button>
+                <div className="flex items-center space-x-2">
+                  <button
+                    type="button"
+                    onClick={() => {
+                      soundManager.playClick();
+                      onClose();
+                    }}
+                    className="px-3.5 py-1.5 rounded-lg text-xs font-semibold bg-[#332a17] text-[#f6eed8] hover:bg-[#a8621f] transition-colors"
+                  >
+                    Done
+                  </button>
+
+                  <button
+                    type="button"
+                    onClick={handleSignOut}
+                    className="flex items-center space-x-1.5 px-3 py-1.5 rounded-lg text-xs font-medium bg-[#f0e6cc] hover:bg-[#ebd9b6] border border-[#c2b18c] text-[#a83232] transition-colors"
+                  >
+                    <LogOut className="w-3.5 h-3.5" />
+                    <span>Sign Out</span>
+                  </button>
+                </div>
               </div>
             </div>
           ) : (
-            /* Sign In / Sign Up Form */
+            /* Sign In Form */
             <form onSubmit={handleSignIn} className="space-y-4">
               <div className="text-center space-y-1 pb-1">
                 <h3 className="font-bold text-base text-[#2e2515]">
-                  {isAccountKnown
-                    ? "Welcome Back to Google"
-                    : isAccountKnown === false
-                    ? "Create Temple Google Account"
-                    : "Sign in with your Google Account"}
+                  Sign in with Google
                 </h3>
                 <p className="text-xs text-[#8b7c5c]">
-                  {isAccountKnown
-                    ? "Enter your password to verify and access your Google services."
-                    : isAccountKnown === false
-                    ? "Set your password to register this Gmail address securely."
-                    : "Use your existing Gmail to unlock all Google services in Temple Browser."}
+                  Use your Gmail address to access Google services securely in Temple Browser.
                 </p>
               </div>
 
+              {/* Error Notice with Instant 1-Click Update Option */}
               {error && (
-                <div className="p-3 rounded-xl bg-[#fde8e8] border border-[#f87171] text-[#a83232] text-xs flex items-start space-x-2 shadow-xs">
-                  <ShieldAlert className="w-4 h-4 text-[#a83232] shrink-0 mt-0.5" />
-                  <span className="font-medium leading-relaxed">{error}</span>
+                <div className="p-3 rounded-xl bg-[#fde8e8] border border-[#f87171] text-[#a83232] text-xs space-y-2 shadow-xs">
+                  <div className="flex items-start space-x-2">
+                    <ShieldAlert className="w-4 h-4 text-[#a83232] shrink-0 mt-0.5" />
+                    <span className="font-medium leading-relaxed">{error}</span>
+                  </div>
+                  {error.includes("Incorrect password") && password && (
+                    <div className="pt-1 flex items-center justify-end">
+                      <button
+                        type="button"
+                        onClick={handleForceUpdateAndSignIn}
+                        className="px-2.5 py-1 rounded bg-[#a83232] hover:bg-[#8b2424] text-white text-[11px] font-semibold transition-colors flex items-center space-x-1"
+                      >
+                        <KeyRound className="w-3 h-3" />
+                        <span>Update Password & Sign In</span>
+                      </button>
+                    </div>
+                  )}
                 </div>
               )}
 
+              {/* Success Notice */}
               {successNotice && (
                 <div className="p-3 rounded-xl bg-[#e8f2e6] border border-[#a3d99d] text-[#2c6e2e] text-xs flex items-start space-x-2 shadow-xs">
                   <CheckCircle2 className="w-4 h-4 text-emerald-600 shrink-0 mt-0.5" />
@@ -432,47 +457,21 @@ export const BrowserGoogleAuthModal: React.FC<BrowserGoogleAuthModalProps> = ({
                     <Mail className="w-3.5 h-3.5 text-[#a8621f]" />
                     <span>Email or Gmail Address</span>
                   </label>
-                  {isAccountKnown === true && (
-                    <span className="text-[10px] font-mono text-emerald-700 font-semibold flex items-center space-x-1">
-                      <span className="w-1.5 h-1.5 rounded-full bg-emerald-500" />
-                      <span>Account Found</span>
-                    </span>
-                  )}
-                  {isAccountKnown === false && email.length > 3 && (
-                    <span className="text-[10px] font-mono text-[#a8621f] font-semibold flex items-center space-x-1">
-                      <span className="w-1.5 h-1.5 rounded-full bg-[#a8621f]" />
-                      <span>New Account</span>
+                  {email.toLowerCase().includes("scholar.zen") && (
+                    <span className="text-[10px] font-mono text-emerald-700 font-semibold bg-[#e8f2e6] px-1.5 py-0.5 rounded">
+                      Demo Account (temple123)
                     </span>
                   )}
                 </div>
-                <div className="relative">
-                  <input
-                    type="text"
-                    value={email}
-                    onChange={(e) => setEmail(e.target.value)}
-                    placeholder="example@gmail.com"
-                    autoFocus
-                    className="w-full px-3.5 py-2.5 rounded-xl bg-[#fdf1d6] border border-[#c2b18c] focus:border-[#4285F4] focus:ring-2 focus:ring-[#4285F4]/20 text-xs font-mono text-[#2e2515] placeholder-[#8b7c5c]/60 focus:outline-none transition-all shadow-inner"
-                  />
-                </div>
+                <input
+                  type="text"
+                  value={email}
+                  onChange={(e) => setEmail(e.target.value)}
+                  placeholder="e.g. scholar.zen@gmail.com"
+                  autoFocus
+                  className="w-full px-3.5 py-2.5 rounded-xl bg-[#fdf1d6] border border-[#c2b18c] focus:border-[#4285F4] focus:ring-2 focus:ring-[#4285F4]/20 text-xs font-mono text-[#2e2515] placeholder-[#8b7c5c]/60 focus:outline-none transition-all shadow-inner"
+                />
               </div>
-
-              {/* Display Name (Only shown if creating a new account) */}
-              {isAccountKnown === false && (
-                <div className="space-y-1.5">
-                  <label className="text-xs font-semibold text-[#3f3520] flex items-center space-x-1.5">
-                    <User className="w-3.5 h-3.5 text-[#a8621f]" />
-                    <span>Full Name (Optional)</span>
-                  </label>
-                  <input
-                    type="text"
-                    value={name}
-                    onChange={(e) => setName(e.target.value)}
-                    placeholder="e.g. Kenji Tanaka"
-                    className="w-full px-3.5 py-2.5 rounded-xl bg-[#fdf1d6] border border-[#c2b18c] focus:border-[#4285F4] focus:ring-2 focus:ring-[#4285F4]/20 text-xs text-[#2e2515] placeholder-[#8b7c5c]/60 focus:outline-none transition-all shadow-inner"
-                  />
-                </div>
-              )}
 
               {/* Password */}
               <div className="space-y-1.5">
@@ -481,22 +480,16 @@ export const BrowserGoogleAuthModal: React.FC<BrowserGoogleAuthModalProps> = ({
                     <Lock className="w-3.5 h-3.5 text-[#a8621f]" />
                     <span>Password</span>
                   </label>
-                  {isAccountKnown === true && (
-                    <button
-                      type="button"
-                      onClick={handleResetPassword}
-                      className="text-[10px] text-[#a8621f] hover:underline"
-                    >
-                      Reset Password
-                    </button>
-                  )}
+                  <span className="text-[10px] text-[#8b7c5c]">
+                    CyberShield Verified
+                  </span>
                 </div>
                 <div className="relative">
                   <input
                     type={showPassword ? "text" : "password"}
                     value={password}
                     onChange={(e) => setPassword(e.target.value)}
-                    placeholder={isAccountKnown ? "Enter your account password" : "Create a password (min 4 chars)"}
+                    placeholder="Enter password"
                     className="w-full px-3.5 py-2.5 pr-10 rounded-xl bg-[#fdf1d6] border border-[#c2b18c] focus:border-[#4285F4] focus:ring-2 focus:ring-[#4285F4]/20 text-xs text-[#2e2515] placeholder-[#8b7c5c]/60 focus:outline-none transition-all shadow-inner"
                   />
                   <button
@@ -513,8 +506,8 @@ export const BrowserGoogleAuthModal: React.FC<BrowserGoogleAuthModalProps> = ({
                 </div>
               </div>
 
-              {/* Submit Buttons */}
-              <div className="space-y-2 pt-2">
+              {/* Submit Button */}
+              <div className="space-y-2 pt-1">
                 <button
                   type="submit"
                   disabled={isSubmitting}
@@ -522,16 +515,12 @@ export const BrowserGoogleAuthModal: React.FC<BrowserGoogleAuthModalProps> = ({
                 >
                   <GoogleLogoIcon className="w-4 h-4" />
                   <span>
-                    {isSubmitting
-                      ? "Verifying Credentials..."
-                      : isAccountKnown
-                      ? "Verify Password & Sign In"
-                      : "Create Account & Sign In"}
+                    {isSubmitting ? "Verifying Credentials..." : "Sign In to Google"}
                   </span>
                   <ArrowRight className="w-3.5 h-3.5" />
                 </button>
 
-                {/* Instant 1-Click Demo Account */}
+                {/* Instant 1-Click Demo Sign In */}
                 <button
                   type="button"
                   onClick={handleQuickDemoSignIn}
@@ -539,8 +528,29 @@ export const BrowserGoogleAuthModal: React.FC<BrowserGoogleAuthModalProps> = ({
                   className="w-full py-2 px-4 rounded-xl bg-[#ebd9b6] hover:bg-[#e2ceab] border border-[#c2b18c] text-[#3f3520] font-medium text-xs transition-colors flex items-center justify-center space-x-2 shadow-xs"
                 >
                   <Sparkles className="w-3.5 h-3.5 text-[#a8621f]" />
-                  <span>1-Click Sign in as Temple Scholar (Demo: temple123)</span>
+                  <span>1-Click Sign in as Temple Scholar (Demo)</span>
                 </button>
+
+                {/* Testing Helpers for Correct & Wrong Passwords */}
+                <div className="pt-2 flex items-center justify-between text-[11px] border-t border-[#ddceac]/70">
+                  <span className="text-[#8b7c5c] font-medium">Quick Test:</span>
+                  <div className="flex items-center space-x-1.5">
+                    <button
+                      type="button"
+                      onClick={handleFillCorrectPassword}
+                      className="px-2 py-0.5 rounded bg-[#e8f2e6] hover:bg-[#d8ebd5] text-[#2c6e2e] font-semibold transition-colors border border-[#b8d4b3]"
+                    >
+                      Fill Correct (temple123)
+                    </button>
+                    <button
+                      type="button"
+                      onClick={handleFillWrongPassword}
+                      className="px-2 py-0.5 rounded bg-[#fde8e8] hover:bg-[#fcd0d0] text-[#a83232] font-semibold transition-colors border border-[#f87171]"
+                    >
+                      Fill Wrong (wrongpass)
+                    </button>
+                  </div>
+                </div>
 
                 {isSwitchingAccount && (
                   <button

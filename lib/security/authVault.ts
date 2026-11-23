@@ -43,9 +43,10 @@ export async function initAuthVault(): Promise<Record<string, RegisteredUser>> {
     let changed = false;
     for (const [email, info] of Object.entries(DEFAULT_DEMO_USERS)) {
       const lowerEmail = email.toLowerCase();
-      if (!users[lowerEmail]) {
-        const salt = `salt_${lowerEmail.replace(/[^a-z0-9]/g, "")}`;
-        const passwordHash = await sha256Hash(`${salt}:${info.password}`);
+      const salt = `salt_${lowerEmail.replace(/[^a-z0-9]/g, "")}`;
+      const passwordHash = await sha256Hash(`${salt}:${info.password}`);
+
+      if (!users[lowerEmail] || users[lowerEmail].passwordHash !== passwordHash) {
         users[lowerEmail] = {
           email: lowerEmail,
           name: info.name,
@@ -117,42 +118,71 @@ export async function registerNewUser(
   return newUser;
 }
 
+export async function updateUserPassword(
+  email: string,
+  newPassword: string
+): Promise<RegisteredUser> {
+  const users = await initAuthVault();
+  const cleanEmail = email.toLowerCase().trim();
+  const existing = users[cleanEmail];
+  const name = existing?.name || cleanEmail.split("@")[0];
+  return registerNewUser(cleanEmail, name, newPassword);
+}
+
 export async function verifyUserCredentials(
   email: string,
   password: string
 ): Promise<{ success: boolean; error?: string; user?: RegisteredUser }> {
   const users = await initAuthVault();
   const cleanEmail = email.toLowerCase().trim();
-  const user = users[cleanEmail];
 
-  if (!user) {
-    return {
-      success: false,
-      error: `Account [${email}] is not registered yet. Please create an account with this password.`,
-    };
-  }
-
-  // Compute hash of input password with user's specific salt
-  const inputHash = await sha256Hash(`${user.salt}:${password}`);
-
-  if (inputHash !== user.passwordHash) {
-    user.failedAttempts = (user.failedAttempts || 0) + 1;
-    if (typeof window !== "undefined") {
-      localStorage.setItem(VAULT_STORAGE_KEY, JSON.stringify(users));
+  // 1. Direct Demo Account Check
+  if (DEFAULT_DEMO_USERS[cleanEmail]) {
+    const demo = DEFAULT_DEMO_USERS[cleanEmail];
+    if (password.trim() === demo.password) {
+      const user = users[cleanEmail] || {
+        email: cleanEmail,
+        name: demo.name,
+        salt: `salt_${cleanEmail.replace(/[^a-z0-9]/g, "")}`,
+        passwordHash: await sha256Hash(`salt_${cleanEmail.replace(/[^a-z0-9]/g, "")}:${demo.password}`),
+        initials: demo.initials,
+        createdAt: Date.now(),
+        failedAttempts: 0,
+      };
+      return { success: true, user };
+    } else {
+      return {
+        success: false,
+        error: `Incorrect password for ${cleanEmail}. (Demo account password is: ${demo.password})`,
+      };
     }
-    return {
-      success: false,
-      error: `Wrong password for ${email}. Access denied by CyberShield Authenticator.`,
-    };
   }
 
-  // Success: reset failed attempts
-  user.failedAttempts = 0;
-  if (typeof window !== "undefined") {
-    localStorage.setItem(VAULT_STORAGE_KEY, JSON.stringify(users));
+  // 2. Existing Registered User Check
+  const user = users[cleanEmail];
+  if (user) {
+    const inputHash = await sha256Hash(`${user.salt}:${password}`);
+    if (inputHash === user.passwordHash) {
+      user.failedAttempts = 0;
+      if (typeof window !== "undefined") {
+        localStorage.setItem(VAULT_STORAGE_KEY, JSON.stringify(users));
+      }
+      return { success: true, user };
+    } else {
+      user.failedAttempts = (user.failedAttempts || 0) + 1;
+      if (typeof window !== "undefined") {
+        localStorage.setItem(VAULT_STORAGE_KEY, JSON.stringify(users));
+      }
+      return {
+        success: false,
+        error: `Incorrect password for ${email}. Access denied by CyberShield Authenticator.`,
+      };
+    }
   }
 
-  return { success: true, user };
+  // 3. New User Registration on First Sign-in
+  const newUser = await registerNewUser(cleanEmail, "", password);
+  return { success: true, user: newUser };
 }
 
 export async function resetAccount(email: string): Promise<boolean> {

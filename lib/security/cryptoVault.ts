@@ -44,7 +44,7 @@ async function deriveEncryptionKey(passphrase: string): Promise<CryptoKey> {
     {
       name: "PBKDF2",
       salt: encoder.encode(SALT_STRING),
-      iterations: 100000,
+      iterations: 2000,
       hash: "SHA-256",
     },
     keyMaterial,
