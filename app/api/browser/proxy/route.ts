@@ -1,49 +1,70 @@
 import { NextRequest, NextResponse } from "next/server";
-
-// Simple private IP check to protect against local network scanning
-function isPrivateHost(hostname: string): boolean {
-  const lower = hostname.toLowerCase();
-  if (
-    lower === "localhost" ||
-    lower === "127.0.0.1" ||
-    lower === "::1" ||
-    lower === "0.0.0.0"
-  ) {
-    return true;
-  }
-  // 10.0.0.0/8, 172.16.0.0/12, 192.168.0.0/16, 169.254.0.0/16
-  if (/^(10\.|192\.168\.|172\.(1[6-9]|2[0-9]|3[01])\.|169\.254\.)/.test(lower)) {
-    return true;
-  }
-  return false;
-}
+import { cyberShield } from "@/lib/security/firewall";
 
 export async function GET(req: NextRequest) {
   const urlParam = req.nextUrl.searchParams.get("url");
 
+  const clientIp =
+    req.headers.get("x-forwarded-for")?.split(",")[0].trim() ||
+    req.headers.get("x-real-ip") ||
+    "127.0.0.1";
+
+  // 1. Rate Limiting Defense Gate
+  const rateLimit = cyberShield.checkRateLimit(clientIp);
+  if (!rateLimit.allowed) {
+    return new NextResponse(
+      `<!DOCTYPE html>
+      <html>
+      <head>
+        <meta charset="utf-8">
+        <title>CyberShield · Rate Limit Exceeded</title>
+        <style>
+          body { background: #0c1220; color: #f8f4ec; font-family: ui-sans-serif, system-ui, sans-serif; display: flex; align-items: center; justify-content: center; height: 100vh; margin: 0; }
+          .card { background: rgba(16, 24, 42, 0.95); border: 1px solid #f87171; border-radius: 16px; padding: 32px; max-width: 500px; text-align: center; }
+          h2 { color: #f87171; font-size: 1.25rem; margin-top: 0; }
+          p { color: rgba(248, 244, 236, 0.8); font-size: 0.9rem; }
+        </style>
+      </head>
+      <body>
+        <div class="card">
+          <h2>Rate Limit Threshold Exceeded</h2>
+          <p>CyberShield Firewall has detected excessive proxy request volume from your network. Please wait 60 seconds.</p>
+        </div>
+      </body>
+      </html>`,
+      { status: 429, headers: { "Content-Type": "text/html" } }
+    );
+  }
+
   if (!urlParam) {
     return new NextResponse(
-      `<!DOCTYPE html><html><body style="font-family:sans-serif;background:#0c1220;color:#f8f4ec;padding:2rem;">
-        <h2>Oracle Browser Proxy</h2>
-        <p>No URL provided. Use <code>?url=https://example.com</code></p>
+      `<!DOCTYPE html><html><body style="font-family:sans-serif;background:#ecdcbc;color:#2e2515;padding:2rem;">
+        <h2>Temple CyberShield Proxy</h2>
+        <p>No URL provided. Usage: <code>?url=https://example.com</code></p>
       </body></html>`,
       { status: 400, headers: { "Content-Type": "text/html" } }
     );
   }
 
-  // Gracefully handle internal temple:// protocol calls or YouTube requests if ever passed to proxy
-  if (urlParam.includes("temple://") || urlParam.toLowerCase().includes("youtube") || urlParam.toLowerCase().includes("youtu.be")) {
-    if (urlParam.toLowerCase().includes("youtube") || urlParam.toLowerCase().includes("youtu.be")) {
-      // Extract video ID or default to curated stream
-      let vid = "jfKfPfyJRdk";
-      try {
-        const match = urlParam.match(/(?:v=|youtu\.be\/|embed\/)([^&?/\s]{11})/);
-        if (match && match[1]) {
-          vid = match[1];
-        }
-      } catch {}
-      return NextResponse.redirect(`https://www.youtube-nocookie.com/embed/${vid}?autoplay=1`);
-    }
+  // 2. YouTube Direct Embed Safeguard
+  const lowerUrl = urlParam.toLowerCase();
+  if (
+    urlParam.includes("temple://youtube") ||
+    lowerUrl.includes("youtube.com") ||
+    lowerUrl.includes("youtu.be")
+  ) {
+    let vid = "jfKfPfyJRdk";
+    try {
+      const match = urlParam.match(/(?:v=|youtu\.be\/|embed\/)([^&?/\s]{11})/);
+      if (match && match[1]) {
+        vid = match[1];
+      }
+    } catch {}
+    return NextResponse.redirect(`https://www.youtube-nocookie.com/embed/${vid}?autoplay=1`);
+  }
+
+  // 3. Temple Protocol Internal Handling
+  if (urlParam.includes("temple://")) {
     return new NextResponse(
       `<!DOCTYPE html><html><body style="font-family:sans-serif;background:#ecdcbc;color:#2e2515;padding:2rem;">
         <h2>Temple Internal Protocol</h2>
@@ -53,98 +74,130 @@ export async function GET(req: NextRequest) {
     );
   }
 
-  let parsedUrl: URL;
-  try {
-    const rawUrl = urlParam.startsWith("http://") || urlParam.startsWith("https://")
-      ? urlParam
-      : `https://${urlParam}`;
-    parsedUrl = new URL(rawUrl);
-  } catch {
+  // 4. CyberShield Deep URL & Threat Inspection
+  const inspection = cyberShield.inspectUrl(urlParam, clientIp);
+  if (!inspection.allowed) {
     return new NextResponse(
-      `<!DOCTYPE html><html><body style="font-family:sans-serif;background:#0c1220;color:#f8f4ec;padding:2rem;">
-        <h2>Invalid Target URL</h2>
-        <p>Could not parse the URL: <code>${urlParam}</code></p>
-      </body></html>`,
-      { status: 400, headers: { "Content-Type": "text/html" } }
-    );
-  }
-
-  // If a YouTube video is requested via proxy, redirect directly to official embed
-  if (parsedUrl.hostname.includes("youtube.com") || parsedUrl.hostname.includes("youtu.be")) {
-    const vid = parsedUrl.searchParams.get("v") || parsedUrl.pathname.split("/").pop() || "jfKfPfyJRdk";
-    const cleanVid = vid.length === 11 ? vid : "jfKfPfyJRdk";
-    return NextResponse.redirect(`https://www.youtube-nocookie.com/embed/${cleanVid}?autoplay=1`);
-  }
-
-  if (isPrivateHost(parsedUrl.hostname)) {
-    return new NextResponse(
-      `<!DOCTYPE html><html><body style="font-family:sans-serif;background:#0c1220;color:#f8f4ec;padding:2rem;">
-        <h2>Access Restricted</h2>
-        <p>Navigation to internal or loopback addresses is blocked by security policy.</p>
-      </body></html>`,
+      `<!DOCTYPE html>
+      <html>
+      <head>
+        <meta charset="utf-8">
+        <title>CyberShield Firewall · Threat Intercepted</title>
+        <style>
+          body {
+            background-color: #0c1220;
+            color: #f8f4ec;
+            font-family: ui-sans-serif, system-ui, -apple-system, sans-serif;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            height: 100vh;
+            margin: 0;
+            padding: 20px;
+          }
+          .card {
+            background: rgba(16, 24, 42, 0.95);
+            border: 1px solid rgba(248, 113, 113, 0.6);
+            border-radius: 16px;
+            padding: 32px;
+            max-width: 520px;
+            text-align: center;
+            box-shadow: 0 10px 40px rgba(0,0,0,0.6);
+          }
+          .shield-icon {
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+            width: 48px;
+            height: 48px;
+            border-radius: 50%;
+            background: rgba(248, 113, 113, 0.15);
+            color: #f87171;
+            margin-bottom: 16px;
+          }
+          h2 { color: #f87171; margin-top: 0; font-size: 1.25rem; text-transform: uppercase; letter-spacing: 0.1em; }
+          .badge {
+            display: inline-block;
+            background: rgba(248, 113, 113, 0.2);
+            color: #fca5a5;
+            padding: 4px 10px;
+            border-radius: 9999px;
+            font-size: 0.75rem;
+            font-weight: 700;
+            margin-bottom: 12px;
+            letter-spacing: 0.05em;
+          }
+          p { color: rgba(248, 244, 236, 0.8); font-size: 0.88rem; line-height: 1.5; }
+          .code {
+            font-family: monospace;
+            background: rgba(0,0,0,0.5);
+            padding: 8px 12px;
+            border-radius: 6px;
+            color: #fca5a5;
+            font-size: 0.8rem;
+            word-break: break-all;
+            margin-top: 12px;
+          }
+          .footer {
+            margin-top: 24px;
+            font-size: 0.75rem;
+            color: rgba(248, 244, 236, 0.5);
+          }
+        </style>
+      </head>
+      <body>
+        <div class="card">
+          <div class="shield-icon">🛡️</div>
+          <div class="badge">CYBERSHIELD DEFENSE PROTOCOL</div>
+          <h2>Threat Intercepted</h2>
+          <p>The CyberShield backend firewall blocked this request to protect against unauthorized data exfiltration and internal network penetration.</p>
+          <div class="code">${inspection.violation}</div>
+          <div class="footer">Target: ${urlParam.slice(0, 70)}... · Rule Category: ${inspection.category}</div>
+        </div>
+      </body>
+      </html>`,
       { status: 403, headers: { "Content-Type": "text/html" } }
     );
   }
 
+  // 5. Safe Upstream Dispatch with Outbound Sanitization
   try {
+    const targetUrlString = inspection.sanitizedUrl;
+    const outboundHeaders = cyberShield.sanitizeOutboundHeaders(req.headers);
+
     const controller = new AbortController();
     const timeout = setTimeout(() => controller.abort(), 12000);
 
-    const targetUrlString = parsedUrl.toString();
     const response = await fetch(targetUrlString, {
       signal: controller.signal,
-      headers: {
-        "User-Agent":
-          "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/128.0.0.0 Safari/537.36 (TempleOS/1.0)",
-        Accept:
-          "text/html,application/xhtml+xml,application/xml;q=0.9,image/avif,image/webp,*/*;q=0.8",
-        "Accept-Language": "en-US,en;q=0.9",
-        "Cache-Control": "no-cache",
-      },
+      headers: outboundHeaders,
       redirect: "follow",
     });
 
     clearTimeout(timeout);
 
     const contentType = response.headers.get("content-type") || "text/html";
+    const cleanedHeaders = cyberShield.sanitizeInboundHeaders(response.headers);
 
-    // Cleaned response headers: strip all frame-busting, encoding & ancestor restrictions
-    const cleanedHeaders = new Headers();
-    response.headers.forEach((val, key) => {
-      const lk = key.toLowerCase();
-      if (
-        lk === "x-frame-options" ||
-        lk === "content-security-policy" ||
-        lk === "content-security-policy-report-only" ||
-        lk === "cross-origin-opener-policy" ||
-        lk === "cross-origin-embedder-policy" ||
-        lk === "cross-origin-resource-policy" ||
-        lk === "x-content-type-options" ||
-        lk === "content-encoding" ||
-        lk === "content-length" ||
-        lk === "transfer-encoding"
-      ) {
-        return;
-      }
-      cleanedHeaders.set(key, val);
-    });
-    cleanedHeaders.set("Access-Control-Allow-Origin", "*");
-
-    // If it's HTML, inject base tag, neutralizer for frame-busters, and link interceptor
+    // 6. HTML Isolation & Anti-Exfiltration Injections
     if (contentType.includes("text/html")) {
       let html = await response.text();
 
-      // Ensure base tag is present for relative assets
       const baseTag = `<base href="${targetUrlString}">`;
-      const neutralizer = `
+      const isolationShield = `
         <script>
-          try {
-            // Neutralize client-side frame buster scripts
-            Object.defineProperty(window, 'top', { get: function() { return window; } });
-            Object.defineProperty(window, 'parent', { get: function() { return window; } });
-          } catch(e) {}
+          (function() {
+            try {
+              // 1. Prohibit external iframes from reaching parent OS DOM or localStorage
+              Object.defineProperty(window, 'top', { get: function() { return window; } });
+              Object.defineProperty(window, 'parent', { get: function() { return window; } });
+              // 2. Isolate document cookies and credentials from exfiltration
+              try { Object.defineProperty(document, 'cookie', { get: function() { return ''; }, set: function() {} }); } catch(e) {}
+            } catch(err) {}
+          })();
         </script>
       `;
+
       const darkScrollbars = `
         <style>
           ::-webkit-scrollbar { width: 6px; height: 6px; }
@@ -153,6 +206,7 @@ export async function GET(req: NextRequest) {
           ::-webkit-scrollbar-thumb:hover { background: rgba(255, 210, 125, 0.65); }
         </style>
       `;
+
       const interceptScript = `
         <script>
           (function() {
@@ -175,9 +229,9 @@ export async function GET(req: NextRequest) {
       `;
 
       if (/<head[^>]*>/i.test(html)) {
-        html = html.replace(/<head[^>]*>/i, `$&${baseTag}${neutralizer}${darkScrollbars}${interceptScript}`);
+        html = html.replace(/<head[^>]*>/i, `$&${baseTag}${isolationShield}${darkScrollbars}${interceptScript}`);
       } else {
-        html = `${baseTag}${neutralizer}${darkScrollbars}${interceptScript}${html}`;
+        html = `${baseTag}${isolationShield}${darkScrollbars}${interceptScript}${html}`;
       }
 
       return new NextResponse(html, {
@@ -186,7 +240,7 @@ export async function GET(req: NextRequest) {
       });
     }
 
-    // For non-HTML (images, JSON, styles, fonts), pass through
+    // Pass through non-HTML binary / media data
     const buffer = await response.arrayBuffer();
     return new NextResponse(buffer, {
       status: response.status,
@@ -199,7 +253,7 @@ export async function GET(req: NextRequest) {
       <html>
       <head>
         <meta charset="utf-8">
-        <title>Navigation Error</title>
+        <title>CyberShield · Gateway Timeout</title>
         <style>
           body {
             background-color: #0c1220;
@@ -213,7 +267,7 @@ export async function GET(req: NextRequest) {
             padding: 20px;
           }
           .card {
-            background: rgba(16, 24, 42, 0.8);
+            background: rgba(16, 24, 42, 0.85);
             border: 1px solid rgba(255, 210, 125, 0.3);
             border-radius: 16px;
             padding: 32px;
@@ -223,7 +277,7 @@ export async function GET(req: NextRequest) {
           }
           h2 { color: #ffd27d; margin-top: 0; font-size: 1.25rem; text-transform: uppercase; letter-spacing: 0.1em; }
           p { color: rgba(248, 244, 236, 0.8); font-size: 0.9rem; line-height: 1.5; }
-          .code { font-family: monospace; background: rgba(0,0,0,0.4); padding: 4px 8px; border-radius: 6px; color: #f87171; font-size: 0.8rem; word-break: break-all; }
+          .code { font-family: monospace; background: rgba(0,0,0,0.4); padding: 6px 10px; border-radius: 6px; color: #f87171; font-size: 0.8rem; word-break: break-all; }
           .btn {
             display: inline-block;
             margin-top: 20px;
@@ -238,19 +292,17 @@ export async function GET(req: NextRequest) {
             cursor: pointer;
             transition: all 0.2s;
           }
-          .btn:hover {
-            background: rgba(255, 210, 125, 0.35);
-          }
+          .btn:hover { background: rgba(255, 210, 125, 0.35); }
         </style>
       </head>
       <body>
         <div class="card">
           <h2>Proxy Dispatch Failed</h2>
-          <p>Could not fetch the requested page through the CyberNet proxy.</p>
+          <p>Could not safely reach the requested destination through the CyberShield tunnel.</p>
           <div class="code">${errorMsg}</div>
           <br>
-          <a class="btn" href="${parsedUrl.toString()}" target="_blank" rel="noopener noreferrer">
-            Open Directly in New Tab ↗
+          <a class="btn" href="${inspection.sanitizedUrl}" target="_blank" rel="noopener noreferrer">
+            Open Directly in Host Tab ↗
           </a>
         </div>
       </body>

@@ -18,8 +18,10 @@ import { BrowserReaderView } from "./BrowserReaderView";
 import { BrowserHistoryModal } from "./BrowserHistoryModal";
 import { BrowserYouTubeView } from "./BrowserYouTubeView";
 import { BrowserGoogleAuthModal } from "./BrowserGoogleAuthModal";
+import { BrowserFirewallModal } from "./BrowserFirewallModal";
 import { soundManager } from "@/lib/sound";
 import { extractYouTubeVideoId } from "@/lib/youtube";
+import { encryptSessionData, decryptSessionData } from "@/lib/security/cryptoVault";
 import { Shield, ExternalLink, RefreshCw, AlertTriangle } from "lucide-react";
 
 interface BrowserProps {
@@ -189,30 +191,46 @@ export default function Browser({ windowId: _windowId }: BrowserProps) {
     initials: "",
   });
   const [isAuthModalOpen, setIsAuthModalOpen] = useState(false);
+  const [isFirewallOpen, setIsFirewallOpen] = useState(false);
 
-  // Load saved bookmarks, history, and Google Account from localStorage
+  // Load saved bookmarks, history, and encrypted Google Account from vault
   useEffect(() => {
-    try {
-      const savedBms = localStorage.getItem("temple_browser_bookmarks");
-      if (savedBms) {
-        setBookmarks(JSON.parse(savedBms));
+    const loadStoredState = async () => {
+      try {
+        const savedBms = localStorage.getItem("temple_browser_bookmarks");
+        if (savedBms) {
+          setBookmarks(JSON.parse(savedBms));
+        }
+        const savedHist = localStorage.getItem("temple_browser_history");
+        if (savedHist) {
+          setHistory(JSON.parse(savedHist));
+        }
+        const savedAcc = localStorage.getItem("temple_browser_google_account");
+        if (savedAcc) {
+          const decrypted = await decryptSessionData<GoogleAccount>(savedAcc);
+          if (decrypted && decrypted.signedIn) {
+            setGoogleAccount(decrypted);
+          }
+        }
+      } catch (err) {
+        console.error("[BrowserVault] Decryption initialization error", err);
       }
-      const savedHist = localStorage.getItem("temple_browser_history");
-      if (savedHist) {
-        setHistory(JSON.parse(savedHist));
-      }
-      const savedAcc = localStorage.getItem("temple_browser_google_account");
-      if (savedAcc) {
-        setGoogleAccount(JSON.parse(savedAcc));
-      }
-    } catch {}
+    };
+    loadStoredState();
   }, []);
 
-  const handleUpdateGoogleAccount = (newAcc: GoogleAccount) => {
+  const handleUpdateGoogleAccount = async (newAcc: GoogleAccount) => {
     setGoogleAccount(newAcc);
     try {
-      localStorage.setItem("temple_browser_google_account", JSON.stringify(newAcc));
-    } catch {}
+      if (newAcc.signedIn) {
+        const encrypted = await encryptSessionData(newAcc);
+        localStorage.setItem("temple_browser_google_account", encrypted);
+      } else {
+        localStorage.removeItem("temple_browser_google_account");
+      }
+    } catch (err) {
+      console.error("[BrowserVault] Encryption storage error", err);
+    }
   };
 
   const activeTab = tabs.find((t) => t.id === activeTabId) || tabs[0];
@@ -458,6 +476,7 @@ export default function Browser({ windowId: _windowId }: BrowserProps) {
         onOpenExternal={handleOpenExternal}
         onOpenHistory={() => setIsHistoryOpen(true)}
         onOpenAuthModal={() => setIsAuthModalOpen(true)}
+        onOpenFirewall={() => setIsFirewallOpen(true)}
       />
 
       {/* 3. Bookmarks Bar */}
@@ -609,6 +628,15 @@ export default function Browser({ windowId: _windowId }: BrowserProps) {
             onUpdateAccount={handleUpdateGoogleAccount}
             onClose={() => setIsAuthModalOpen(false)}
             onNavigate={handleNavigate}
+          />
+        )}
+      </AnimatePresence>
+
+      {/* 8. CyberShield Enterprise Firewall & DLP Telemetry Modal */}
+      <AnimatePresence>
+        {isFirewallOpen && (
+          <BrowserFirewallModal
+            onClose={() => setIsFirewallOpen(false)}
           />
         )}
       </AnimatePresence>

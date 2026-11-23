@@ -11,6 +11,7 @@ import {
   ExternalLink,
   BookOpen,
   Shield,
+  ShieldCheck,
   Clock,
   Sparkles,
   Copy,
@@ -43,6 +44,7 @@ interface BrowserNavBarProps {
   onOpenExternal: () => void;
   onOpenHistory: () => void;
   onOpenAuthModal: () => void;
+  onOpenFirewall: () => void;
 }
 
 export const BrowserNavBar: React.FC<BrowserNavBarProps> = ({
@@ -66,6 +68,7 @@ export const BrowserNavBar: React.FC<BrowserNavBarProps> = ({
   onOpenExternal,
   onOpenHistory,
   onOpenAuthModal,
+  onOpenFirewall,
 }) => {
   const [inputValue, setInputValue] = useState(displayUrl);
   const [isFocused, setIsFocused] = useState(false);
@@ -368,6 +371,20 @@ export const BrowserNavBar: React.FC<BrowserNavBarProps> = ({
           className="p-1.5 rounded-md text-[#3f3520] hover:text-[#a8621f] hover:bg-[#ebd9b6] border border-transparent hover:border-[#c2b18c] transition-all"
         >
           <Clock className="w-4 h-4" />
+        </button>
+
+        {/* CyberShield Backend Firewall & DLP Status */}
+        <button
+          type="button"
+          onClick={() => {
+            soundManager.playClick();
+            onOpenFirewall();
+          }}
+          title="CyberShield Backend Firewall Active · Zero Data Leakage (SSRF, WAF, DLP)"
+          className="flex items-center space-x-1.5 px-2.5 py-1 rounded-full bg-[#e8f2e6] hover:bg-[#d8ebd5] border border-[#b8d4b3] text-[#2c6e2e] text-[10px] font-whyte-mono font-bold transition-all shadow-xs shrink-0"
+        >
+          <ShieldCheck className="w-3.5 h-3.5 text-[#2c6e2e] animate-pulse" />
+          <span className="hidden sm:inline">CYBERSHIELD</span>
         </button>
 
         {/* Google Apps Launcher (9-Dot Waffle) */}

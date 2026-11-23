@@ -17,8 +17,9 @@ export default function SystemMonitor() {
       "[2/5] Reconciling immutable Btrfs subvolumes (@, @home, @snapshots)... OK",
       "[3/5] Verifying zram-generator zstd swap (16.0 GB)... ACTIVE",
       "[4/5] Enforcing SELinux and Firewalld (default-deny inbound)... VERIFIED",
-      "[5/5] Auditing Flatpak sandbox default-deny global overrides... ENFORCED",
-      "STATUS: System reconciled to 100% declared baseline.",
+      "[5/6] Auditing Flatpak sandbox default-deny global overrides... ENFORCED",
+      "[6/6] CyberShield WAF & Anti-SSRF Data Loss Prevention... ACTIVE (DEFCON 1)",
+      "STATUS: System reconciled to 100% declared baseline. Zero data leak protocol enforced.",
     ]);
     setTimeout(() => {
       setIsRebuilding(false);

@@ -37,6 +37,9 @@ export interface GoogleAccount {
   avatarUrl?: string;
   initials?: string;
   lastLogin?: number;
+  authVaultHash?: string;
+  sessionToken?: string;
+  securityLevel?: "AES_256_GCM" | "STANDARD";
 }
 
 export interface GoogleServiceItem {

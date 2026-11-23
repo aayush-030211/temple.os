@@ -1,4 +1,5 @@
 import { NextRequest, NextResponse } from "next/server";
+import { cyberShield } from "@/lib/security/firewall";
 
 export async function GET(req: NextRequest) {
   const urlParam = req.nextUrl.searchParams.get("url");
@@ -7,27 +8,39 @@ export async function GET(req: NextRequest) {
     return NextResponse.json({ error: "Missing url parameter" }, { status: 400 });
   }
 
-  let parsedUrl: URL;
-  try {
-    const rawUrl = urlParam.startsWith("http://") || urlParam.startsWith("https://")
-      ? urlParam
-      : `https://${urlParam}`;
-    parsedUrl = new URL(rawUrl);
-  } catch {
-    return NextResponse.json({ error: "Invalid target URL" }, { status: 400 });
+  const clientIp =
+    req.headers.get("x-forwarded-for")?.split(",")[0].trim() ||
+    req.headers.get("x-real-ip") ||
+    "127.0.0.1";
+
+  // Rate Limiting Gate
+  const rateLimit = cyberShield.checkRateLimit(clientIp);
+  if (!rateLimit.allowed) {
+    return NextResponse.json({ error: "Rate limit exceeded" }, { status: 429 });
+  }
+
+  // CyberShield Deep URL & Threat Inspection
+  const inspection = cyberShield.inspectUrl(urlParam, clientIp);
+  if (!inspection.allowed) {
+    return NextResponse.json(
+      {
+        error: "CyberShield Security Intercept",
+        violation: inspection.violation,
+        category: inspection.category,
+      },
+      { status: 403 }
+    );
   }
 
   try {
     const controller = new AbortController();
     const timeout = setTimeout(() => controller.abort(), 8000);
 
-    const response = await fetch(parsedUrl.toString(), {
+    const outboundHeaders = cyberShield.sanitizeOutboundHeaders(req.headers);
+
+    const response = await fetch(inspection.sanitizedUrl, {
       signal: controller.signal,
-      headers: {
-        "User-Agent":
-          "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/128.0.0.0 Safari/537.36",
-        Accept: "text/html,application/xhtml+xml",
-      },
+      headers: outboundHeaders,
     });
 
     clearTimeout(timeout);
@@ -36,6 +49,7 @@ export async function GET(req: NextRequest) {
 
     // Extract title
     const titleMatch = html.match(/<title[^>]*>([^<]+)<\/title>/i);
+    const parsedUrl = new URL(inspection.sanitizedUrl);
     const title = titleMatch ? titleMatch[1].trim() : parsedUrl.hostname;
 
     // Remove scripts, styles, svg, and noisy tags
