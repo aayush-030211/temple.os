@@ -31,15 +31,23 @@ export async function GET(req: NextRequest) {
     );
   }
 
-  // Gracefully handle internal temple:// protocol calls if ever passed to proxy
-  if (urlParam.includes("temple://")) {
-    if (urlParam.includes("youtube")) {
-      return NextResponse.redirect("https://www.youtube-nocookie.com/embed/jfKfPfyJRdk?autoplay=1");
+  // Gracefully handle internal temple:// protocol calls or YouTube requests if ever passed to proxy
+  if (urlParam.includes("temple://") || urlParam.toLowerCase().includes("youtube") || urlParam.toLowerCase().includes("youtu.be")) {
+    if (urlParam.toLowerCase().includes("youtube") || urlParam.toLowerCase().includes("youtu.be")) {
+      // Extract video ID or default to curated stream
+      let vid = "jfKfPfyJRdk";
+      try {
+        const match = urlParam.match(/(?:v=|youtu\.be\/|embed\/)([^&?/\s]{11})/);
+        if (match && match[1]) {
+          vid = match[1];
+        }
+      } catch {}
+      return NextResponse.redirect(`https://www.youtube-nocookie.com/embed/${vid}?autoplay=1`);
     }
     return new NextResponse(
-      `<!DOCTYPE html><html><body style="font-family:sans-serif;background:#0c1220;color:#f8f4ec;padding:2rem;">
+      `<!DOCTYPE html><html><body style="font-family:sans-serif;background:#ecdcbc;color:#2e2515;padding:2rem;">
         <h2>Temple Internal Protocol</h2>
-        <p>Internal scheme handled natively by Temple OS.</p>
+        <p>Internal scheme <code>${urlParam}</code> handled natively by Temple OS.</p>
       </body></html>`,
       { status: 200, headers: { "Content-Type": "text/html" } }
     );

@@ -7,6 +7,7 @@ import {
   BookmarkItem,
   HistoryItem,
   CURATED_BOOKMARKS,
+  GoogleAccount,
 } from "./browser.types";
 import { BrowserTabBar } from "./BrowserTabBar";
 import { BrowserNavBar } from "./BrowserNavBar";
@@ -16,6 +17,7 @@ import { BrowserStartPage } from "./BrowserStartPage";
 import { BrowserReaderView } from "./BrowserReaderView";
 import { BrowserHistoryModal } from "./BrowserHistoryModal";
 import { BrowserYouTubeView } from "./BrowserYouTubeView";
+import { BrowserGoogleAuthModal } from "./BrowserGoogleAuthModal";
 import { soundManager } from "@/lib/sound";
 import { extractYouTubeVideoId } from "@/lib/youtube";
 import { Shield, ExternalLink, RefreshCw, AlertTriangle } from "lucide-react";
@@ -34,11 +36,9 @@ function normalizeWebUrl(inputUrl: string): {
 } {
   let trimmed = inputUrl.trim();
 
-  // Strip accidental http(s):// prefix on temple:// scheme
-  if (trimmed.startsWith("https://temple://")) {
-    trimmed = trimmed.replace("https://", "");
-  } else if (trimmed.startsWith("http://temple://")) {
-    trimmed = trimmed.replace("http://", "");
+  // Strip accidental http(s):// prefix on temple:// scheme repeatedly
+  while (trimmed.startsWith("https://temple://") || trimmed.startsWith("http://temple://")) {
+    trimmed = trimmed.replace(/^https?:\/\//, "");
   }
 
   // 1. Temple internal URLs (Home / Gateway)
@@ -56,8 +56,8 @@ function normalizeWebUrl(inputUrl: string): {
     };
   }
 
-  // 2. YouTube Detection & Web Engine Mapping
-  const isTempleYouTube = trimmed.startsWith("temple://youtube");
+  // 2. YouTube Detection & Web Engine Mapping (Aggressive match so it never goes to proxy)
+  const isTempleYouTube = trimmed.startsWith("temple://youtube") || trimmed.includes("temple://youtube");
   const ytVideoId = extractYouTubeVideoId(trimmed);
   const lower = trimmed.toLowerCase();
   const isYouTubeSite =
@@ -181,7 +181,16 @@ export default function Browser({ windowId: _windowId }: BrowserProps) {
   const [isHistoryOpen, setIsHistoryOpen] = useState(false);
   const [iframeReloadKey, setIframeReloadKey] = useState(0);
 
-  // Load saved bookmarks and history from localStorage
+  // Google Account state & authentication
+  const [googleAccount, setGoogleAccount] = useState<GoogleAccount>({
+    signedIn: false,
+    email: "",
+    name: "",
+    initials: "",
+  });
+  const [isAuthModalOpen, setIsAuthModalOpen] = useState(false);
+
+  // Load saved bookmarks, history, and Google Account from localStorage
   useEffect(() => {
     try {
       const savedBms = localStorage.getItem("temple_browser_bookmarks");
@@ -192,8 +201,19 @@ export default function Browser({ windowId: _windowId }: BrowserProps) {
       if (savedHist) {
         setHistory(JSON.parse(savedHist));
       }
+      const savedAcc = localStorage.getItem("temple_browser_google_account");
+      if (savedAcc) {
+        setGoogleAccount(JSON.parse(savedAcc));
+      }
     } catch {}
   }, []);
+
+  const handleUpdateGoogleAccount = (newAcc: GoogleAccount) => {
+    setGoogleAccount(newAcc);
+    try {
+      localStorage.setItem("temple_browser_google_account", JSON.stringify(newAcc));
+    } catch {}
+  };
 
   const activeTab = tabs.find((t) => t.id === activeTabId) || tabs[0];
 
@@ -396,7 +416,8 @@ export default function Browser({ windowId: _windowId }: BrowserProps) {
   const isYouTube =
     activeTab.url.startsWith("temple://youtube") ||
     activeTab.url.includes("youtube.com") ||
-    activeTab.url.includes("youtu.be");
+    activeTab.url.includes("youtu.be") ||
+    activeTab.url.includes("youtube");
   const isHome = activeTab.url === DEFAULT_HOME;
   const isInternal = isHome || isYouTube;
 
@@ -425,6 +446,7 @@ export default function Browser({ windowId: _windowId }: BrowserProps) {
         isBookmarked={isCurrentBookmarked}
         isReaderMode={activeTab.isReaderMode}
         useProxy={activeTab.useProxy}
+        googleAccount={googleAccount}
         onNavigate={handleNavigate}
         onGoBack={handleGoBack}
         onGoForward={handleGoForward}
@@ -435,6 +457,7 @@ export default function Browser({ windowId: _windowId }: BrowserProps) {
         onToggleProxy={handleToggleProxy}
         onOpenExternal={handleOpenExternal}
         onOpenHistory={() => setIsHistoryOpen(true)}
+        onOpenAuthModal={() => setIsAuthModalOpen(true)}
       />
 
       {/* 3. Bookmarks Bar */}
@@ -477,7 +500,11 @@ export default function Browser({ windowId: _windowId }: BrowserProps) {
                 onNavigate={handleNavigate}
               />
             ) : isHome ? (
-              <BrowserStartPage onNavigate={handleNavigate} />
+              <BrowserStartPage
+                onNavigate={handleNavigate}
+                googleAccount={googleAccount}
+                onOpenAuthModal={() => setIsAuthModalOpen(true)}
+              />
             ) : activeTab.isReaderMode ? (
               <BrowserReaderView
                 url={activeTab.url}
@@ -570,6 +597,18 @@ export default function Browser({ windowId: _windowId }: BrowserProps) {
             onNavigate={handleNavigate}
             onClearHistory={handleClearHistory}
             onClose={() => setIsHistoryOpen(false)}
+          />
+        )}
+      </AnimatePresence>
+
+      {/* 7. Google Authenticator & Account Modal */}
+      <AnimatePresence>
+        {isAuthModalOpen && (
+          <BrowserGoogleAuthModal
+            account={googleAccount}
+            onUpdateAccount={handleUpdateGoogleAccount}
+            onClose={() => setIsAuthModalOpen(false)}
+            onNavigate={handleNavigate}
           />
         )}
       </AnimatePresence>

@@ -18,6 +18,9 @@ import {
 } from "lucide-react";
 import { soundManager } from "@/lib/sound";
 import { extractYouTubeVideoId } from "@/lib/youtube";
+import { GoogleAccount } from "./browser.types";
+import { GoogleLogoIcon } from "./BrowserGoogleAuthModal";
+import { BrowserGoogleAppsMenu } from "./BrowserGoogleAppsMenu";
 
 interface BrowserNavBarProps {
   url: string;
@@ -28,6 +31,7 @@ interface BrowserNavBarProps {
   isBookmarked: boolean;
   isReaderMode: boolean;
   useProxy: boolean;
+  googleAccount: GoogleAccount;
   onNavigate: (newUrl: string) => void;
   onGoBack: () => void;
   onGoForward: () => void;
@@ -38,6 +42,7 @@ interface BrowserNavBarProps {
   onToggleProxy: () => void;
   onOpenExternal: () => void;
   onOpenHistory: () => void;
+  onOpenAuthModal: () => void;
 }
 
 export const BrowserNavBar: React.FC<BrowserNavBarProps> = ({
@@ -49,6 +54,7 @@ export const BrowserNavBar: React.FC<BrowserNavBarProps> = ({
   isBookmarked,
   isReaderMode,
   useProxy,
+  googleAccount,
   onNavigate,
   onGoBack,
   onGoForward,
@@ -59,14 +65,21 @@ export const BrowserNavBar: React.FC<BrowserNavBarProps> = ({
   onToggleProxy,
   onOpenExternal,
   onOpenHistory,
+  onOpenAuthModal,
 }) => {
   const [inputValue, setInputValue] = useState(displayUrl);
   const [isFocused, setIsFocused] = useState(false);
   const [copied, setCopied] = useState(false);
+  const [isAppsMenuOpen, setIsAppsMenuOpen] = useState(false);
   const inputRef = useRef<HTMLInputElement>(null);
 
   useEffect(() => {
-    setInputValue(displayUrl);
+    // If displayUrl has accidental duplicate protocol, sanitize it
+    let clean = displayUrl;
+    while (clean.startsWith("https://temple://") || clean.startsWith("http://temple://")) {
+      clean = clean.replace(/^https?:\/\//, "");
+    }
+    setInputValue(clean);
   }, [displayUrl]);
 
   const handleSubmit = (e: React.FormEvent) => {
@@ -77,10 +90,8 @@ export const BrowserNavBar: React.FC<BrowserNavBarProps> = ({
     soundManager.playClick();
 
     // Sanitize any accidental scheme duplication
-    if (query.startsWith("https://temple://")) {
-      query = query.replace("https://", "");
-    } else if (query.startsWith("http://temple://")) {
-      query = query.replace("http://", "");
+    while (query.startsWith("https://temple://") || query.startsWith("http://temple://")) {
+      query = query.replace(/^https?:\/\//, "");
     }
 
     if (query.startsWith("temple://")) {
@@ -358,6 +369,74 @@ export const BrowserNavBar: React.FC<BrowserNavBarProps> = ({
         >
           <Clock className="w-4 h-4" />
         </button>
+
+        {/* Google Apps Launcher (9-Dot Waffle) */}
+        <div className="relative">
+          <button
+            type="button"
+            onClick={() => {
+              soundManager.playClick();
+              setIsAppsMenuOpen(!isAppsMenuOpen);
+            }}
+            title="Google Apps"
+            className={`p-1.5 rounded-full transition-colors ${
+              isAppsMenuOpen
+                ? "bg-[#ebd9b6] text-[#a8621f]"
+                : "text-[#3f3520] hover:text-[#a8621f] hover:bg-[#ebd9b6]"
+            }`}
+          >
+            <svg className="w-4 h-4" viewBox="0 0 24 24" fill="currentColor">
+              <circle cx="5" cy="5" r="2" />
+              <circle cx="12" cy="5" r="2" />
+              <circle cx="19" cy="5" r="2" />
+              <circle cx="5" cy="12" r="2" />
+              <circle cx="12" cy="12" r="2" />
+              <circle cx="19" cy="12" r="2" />
+              <circle cx="5" cy="19" r="2" />
+              <circle cx="12" cy="19" r="2" />
+              <circle cx="19" cy="19" r="2" />
+            </svg>
+          </button>
+
+          {/* Google Apps Dropdown Menu */}
+          <BrowserGoogleAppsMenu
+            isOpen={isAppsMenuOpen}
+            onClose={() => setIsAppsMenuOpen(false)}
+            account={googleAccount}
+            onOpenAuthModal={onOpenAuthModal}
+            onNavigate={onNavigate}
+          />
+        </div>
+
+        {/* Google Account Profile Button */}
+        {googleAccount.signedIn ? (
+          <button
+            type="button"
+            onClick={() => {
+              soundManager.playClick();
+              onOpenAuthModal();
+            }}
+            title={`Google Account: ${googleAccount.name} (${googleAccount.email})`}
+            className="flex items-center space-x-1.5 p-0.5 rounded-full hover:ring-2 hover:ring-[#a8621f]/30 transition-all shrink-0"
+          >
+            <div className="w-6 h-6 rounded-full bg-gradient-to-tr from-[#4285F4] to-[#34A853] text-white flex items-center justify-center font-bold text-[10px] shadow-xs">
+              {googleAccount.initials || "G"}
+            </div>
+          </button>
+        ) : (
+          <button
+            type="button"
+            onClick={() => {
+              soundManager.playClick();
+              onOpenAuthModal();
+            }}
+            title="Sign in with your Google Account"
+            className="flex items-center space-x-1 px-2.5 py-1 rounded-full bg-[#332a17] hover:bg-[#a8621f] text-[#f6eed8] text-[10px] font-semibold transition-colors shadow-xs shrink-0"
+          >
+            <GoogleLogoIcon className="w-3.5 h-3.5" />
+            <span className="hidden sm:inline">Sign In</span>
+          </button>
+        )}
       </div>
     </div>
   );

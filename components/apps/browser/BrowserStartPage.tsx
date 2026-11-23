@@ -1,15 +1,34 @@
 "use client";
 
 import React, { useState, useEffect, useRef } from "react";
-import { Search, RotateCcw, CloudRain, Sparkles } from "lucide-react";
+import {
+  Search,
+  RotateCcw,
+  CloudRain,
+  Sparkles,
+  Mail,
+  Tv,
+  HardDrive,
+  FileText,
+  Calendar,
+  MapPin,
+  ShieldCheck,
+} from "lucide-react";
 import { soundManager } from "@/lib/sound";
-import { GOOGLE_SEARCH_URL } from "./browser.types";
+import { GOOGLE_SEARCH_URL, GoogleAccount } from "./browser.types";
+import { GoogleLogoIcon } from "./BrowserGoogleAuthModal";
 
 interface BrowserStartPageProps {
   onNavigate: (url: string) => void;
+  googleAccount?: GoogleAccount;
+  onOpenAuthModal?: () => void;
 }
 
-export const BrowserStartPage: React.FC<BrowserStartPageProps> = ({ onNavigate }) => {
+export const BrowserStartPage: React.FC<BrowserStartPageProps> = ({
+  onNavigate,
+  googleAccount,
+  onOpenAuthModal,
+}) => {
   const [searchQuery, setSearchQuery] = useState("");
   const [timeString, setTimeString] = useState("");
   const [rainEnabled, setRainEnabled] = useState(true);
@@ -282,8 +301,10 @@ export const BrowserStartPage: React.FC<BrowserStartPageProps> = ({ onNavigate }
         className="absolute inset-0 w-full h-full pointer-events-none z-0"
       />
 
-      {/* 2. Top Header Plaque (Cultural Telemetry) */}
-      <div className="relative z-10 w-full flex justify-center pt-1">
+      {/* 2. Top Header Plaque (Cultural Telemetry & Google Account Integration) */}
+      <div className="relative z-10 w-full flex items-center justify-between pt-1 px-1 sm:px-4">
+        <div className="hidden md:block w-28" />
+
         <div
           className="inline-flex items-center space-x-2.5 sm:space-x-3.5 px-3.5 sm:px-4 py-1.5 shadow-[0_2px_8px_rgba(70,58,40,0.12)] border text-[10px] sm:text-[11px] font-medium tracking-[0.1em]"
           style={{
@@ -304,6 +325,43 @@ export const BrowserStartPage: React.FC<BrowserStartPageProps> = ({ onNavigate }
           </span>
           <span className="text-[#8b7c5c]/40">/</span>
           <span className="text-[#96551b] font-medium">GOOGLE SEARCH ENGINE ACTIVE</span>
+        </div>
+
+        {/* Top Right: Google Account Capsule */}
+        <div className="flex items-center space-x-2">
+          {googleAccount?.signedIn ? (
+            <button
+              onClick={() => {
+                soundManager.playClick();
+                onOpenAuthModal?.();
+              }}
+              title={`Signed in as ${googleAccount.email}`}
+              className="flex items-center space-x-1.5 px-2.5 py-1 rounded-full border shadow-xs transition-all hover:border-[#a8621f] text-[10px] font-medium"
+              style={{
+                background: "linear-gradient(to bottom, #fdf8e8, #f0e6cc)",
+                borderColor: "#ddceac",
+                color: "#2e2515",
+              }}
+            >
+              <div className="w-4 h-4 rounded-full bg-[#4285F4] text-white flex items-center justify-center font-bold text-[8px]">
+                {googleAccount.initials || "G"}
+              </div>
+              <span className="hidden sm:inline font-semibold">{googleAccount.name}</span>
+              <span className="w-1.5 h-1.5 rounded-full bg-emerald-500 shrink-0" />
+            </button>
+          ) : (
+            <button
+              onClick={() => {
+                soundManager.playClick();
+                onOpenAuthModal?.();
+              }}
+              title="Sign in with your Google Account"
+              className="flex items-center space-x-1.5 px-3 py-1 rounded-full bg-[#332a17] hover:bg-[#a8621f] text-[#f6eed8] text-[10px] font-semibold transition-colors shadow-xs"
+            >
+              <GoogleLogoIcon className="w-3.5 h-3.5" />
+              <span>Sign in</span>
+            </button>
+          )}
         </div>
       </div>
 
@@ -400,6 +458,34 @@ export const BrowserStartPage: React.FC<BrowserStartPageProps> = ({ onNavigate }
           >
             I&apos;m Feeling Lucky
           </button>
+        </div>
+
+        {/* Curated Google Services Quick Bar */}
+        <div className="flex flex-wrap items-center justify-center gap-1.5 pt-1.5 max-w-lg mx-auto">
+          {[
+            { name: "Gmail", url: "https://mail.google.com", icon: Mail, color: "#EA4335" },
+            { name: "YouTube", url: "temple://youtube", icon: Tv, color: "#FF0000" },
+            { name: "Gemini", url: "https://gemini.google.com", icon: Sparkles, color: "#8E75FF" },
+            { name: "Drive", url: "https://drive.google.com", icon: HardDrive, color: "#0F9D58" },
+            { name: "Docs", url: "https://docs.google.com", icon: FileText, color: "#4285F4" },
+            { name: "Calendar", url: "https://calendar.google.com", icon: Calendar, color: "#4285F4" },
+            { name: "Maps", url: "https://maps.google.com", icon: MapPin, color: "#34A853" },
+          ].map((srv) => {
+            const Icon = srv.icon;
+            return (
+              <button
+                key={srv.name}
+                onClick={() => {
+                  soundManager.playClick();
+                  onNavigate(srv.url);
+                }}
+                className="flex items-center space-x-1.5 px-2.5 py-1 rounded-full text-[10px] font-medium border border-[#ddceac] bg-[#fdf8e8]/90 hover:bg-[#ffffff] hover:border-[#a8621f] transition-all shadow-xs text-[#3f3520] hover:text-[#2e2515]"
+              >
+                <Icon className="w-3 h-3" style={{ color: srv.color }} />
+                <span>{srv.name}</span>
+              </button>
+            );
+          })}
         </div>
       </div>
 
