@@ -6,7 +6,6 @@ import { DesktopIcon } from "./DesktopIcon";
 import { DesktopContextMenu } from "./DesktopContextMenu";
 import { WindowRenderer } from "../window-manager/WindowRenderer";
 import { useSystemStore } from "@/stores/useSystemStore";
-import { useWindowStore } from "@/stores/useWindowStore";
 import { WALLPAPERS } from "@/lib/constants";
 import { Position } from "@/types/os.types";
 
@@ -21,17 +20,6 @@ export const Desktop: React.FC<DesktopProps> = ({ onOpenAbout }) => {
   const wallpaperId = useSystemStore((state) => state.wallpaperId);
   const currentWallpaper =
     WALLPAPERS.find((wp) => wp.id === wallpaperId) || WALLPAPERS[0];
-
-  useEffect(() => {
-    // Automatically launch Oracle Browser on system boot (zero delay)
-    const timer = setTimeout(() => {
-      const { windows, openWindow } = useWindowStore.getState();
-      if (windows.length === 0) {
-        openWindow("browser");
-      }
-    }, 50);
-    return () => clearTimeout(timer);
-  }, []);
 
   useEffect(() => {
     const handleContextMenu = (e: MouseEvent) => {
