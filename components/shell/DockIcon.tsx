@@ -53,6 +53,8 @@ export const DockIcon: React.FC<DockIconProps> = ({ appDef, mouseX }) => {
     <motion.div
       ref={iconRef}
       style={{ scale, y: yOffset }}
+      whileTap={{ scale: 0.88 }}
+      transition={{ type: "spring", stiffness: 400, damping: 25 }}
       onClick={handleClick}
       className="relative group flex flex-col items-center cursor-pointer select-none"
     >

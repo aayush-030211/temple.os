@@ -1,6 +1,7 @@
 "use client";
 
 import React, { useState, useEffect } from "react";
+import { motion, AnimatePresence } from "framer-motion";
 import {
   BrowserTab,
   BookmarkItem,
@@ -439,70 +440,112 @@ export default function Browser({ windowId: _windowId }: BrowserProps) {
         onNavigate={handleNavigate}
       />
 
-      {/* Loading Progress Bar */}
+      {/* Fluid Indeterminate Loading Progress Bar */}
       {activeTab.isLoading && (
-        <div className="w-full bg-[#d9caa6] h-0.5 overflow-hidden">
-          <div className="h-full bg-gradient-to-r from-[#a8621f] via-[#96551b] to-[#a8621f] animate-pulse w-3/4 shadow-[0_0_8px_rgba(168,98,31,0.5)]" />
+        <div className="w-full bg-[#d9caa6]/60 h-0.5 overflow-hidden relative">
+          <motion.div
+            initial={{ x: "-100%" }}
+            animate={{ x: "250%" }}
+            transition={{ repeat: Infinity, duration: 1.1, ease: "easeInOut" }}
+            className="h-full w-1/3 bg-gradient-to-r from-transparent via-[#a8621f] to-transparent shadow-[0_0_8px_rgba(168,98,31,0.6)]"
+          />
         </div>
       )}
 
-      {/* 4. Main Viewport Area */}
+      {/* 4. Main Viewport Area with Smooth Transition */}
       <div className="flex-1 relative overflow-hidden bg-[#ecdcbc]">
-        {isYouTube ? (
-          <BrowserYouTubeView
-            key={activeTab.url}
-            initialVideoId={
-              new URLSearchParams(activeTab.url.split("?")[1] || "").get("v") ||
-              "jfKfPfyJRdk"
-            }
-            onNavigate={handleNavigate}
-          />
-        ) : isHome ? (
-          <BrowserStartPage onNavigate={handleNavigate} />
-        ) : activeTab.isReaderMode ? (
-          <BrowserReaderView
-            url={activeTab.url}
-            onClose={() => updateActiveTab({ isReaderMode: false })}
-            onOpenExternal={handleOpenExternal}
-          />
-        ) : (
-          <div className="w-full h-full relative bg-[#fdf1d6] overflow-hidden">
-            <iframe
-              key={`${activeTab.url}-${iframeReloadKey}`}
-              src={iframeSrc}
-              title={activeTab.title}
-              sandbox="allow-scripts allow-same-origin allow-forms allow-popups allow-modals allow-downloads"
-              onLoad={() => updateActiveTab({ isLoading: false })}
-              style={{
-                zoom: `${(activeTab.zoom || 100) / 100}`,
-              }}
-              className="w-full h-full border-0 bg-[#fdf1d6]"
-            />
+        <AnimatePresence mode="wait">
+          <motion.div
+            key={activeTab.id + (isHome ? "-home" : isYouTube ? "-yt" : isInternal ? "-int" : "-web")}
+            initial={{ opacity: 0, y: 3 }}
+            animate={{ opacity: 1, y: 0 }}
+            exit={{ opacity: 0, y: -3 }}
+            transition={{ duration: 0.16, ease: "easeOut" }}
+            className="w-full h-full relative"
+          >
+            {isYouTube ? (
+              <BrowserYouTubeView
+                key={activeTab.url}
+                initialVideoId={
+                  new URLSearchParams(activeTab.url.split("?")[1] || "").get("v") ||
+                  "jfKfPfyJRdk"
+                }
+                onNavigate={handleNavigate}
+              />
+            ) : isHome ? (
+              <BrowserStartPage onNavigate={handleNavigate} />
+            ) : activeTab.isReaderMode ? (
+              <BrowserReaderView
+                url={activeTab.url}
+                onClose={() => updateActiveTab({ isReaderMode: false })}
+                onOpenExternal={handleOpenExternal}
+              />
+            ) : (
+              <div className="w-full h-full relative bg-[#fdf1d6] overflow-hidden">
+                <iframe
+                  key={`${activeTab.url}-${iframeReloadKey}`}
+                  src={iframeSrc}
+                  title={activeTab.title}
+                  sandbox="allow-scripts allow-same-origin allow-forms allow-popups allow-modals allow-downloads"
+                  onLoad={() => updateActiveTab({ isLoading: false })}
+                  style={{
+                    zoom: `${(activeTab.zoom || 100) / 100}`,
+                  }}
+                  className="w-full h-full border-0 bg-[#fdf1d6]"
+                />
 
-            {/* Non-intrusive Helper Floating Bar for External Sites */}
-            <div className="absolute bottom-2.5 right-3 z-20 flex items-center space-x-2.5 bg-[#fdf8e8] border border-[#c2b18c] px-3.5 py-1.5 rounded-full shadow-[0_4px_16px_rgba(70,58,40,0.15)] text-[10px] font-whyte-mono text-[#3f3520]">
-              <span className="flex items-center space-x-1 text-[#a8621f]">
-                <Shield className="w-3 h-3 text-[#a8621f]" />
-                <span className="font-semibold">{activeTab.useProxy ? "Proxy Route" : "Direct Connection"}</span>
-              </span>
-              <span className="text-[#8b7c5c]/40">|</span>
-              <button
-                onClick={handleToggleProxy}
-                className="hover:text-[#a8621f] transition-colors"
-              >
-                {activeTab.useProxy ? "Switch to Direct" : "Switch to Proxy"}
-              </button>
-              <span className="text-[#8b7c5c]/40">|</span>
-              <button
-                onClick={handleOpenExternal}
-                className="flex items-center space-x-1 hover:text-[#a8621f] transition-colors"
-              >
-                <span>Pop Out</span>
-                <ExternalLink className="w-2.5 h-2.5" />
-              </button>
-            </div>
-          </div>
-        )}
+                {/* Smooth Loading Shimmer Overlay while Iframe connects */}
+                {activeTab.isLoading && (
+                  <motion.div
+                    initial={{ opacity: 0 }}
+                    animate={{ opacity: 1 }}
+                    exit={{ opacity: 0 }}
+                    transition={{ duration: 0.15 }}
+                    className="absolute inset-0 bg-[#fdf1d6]/85 backdrop-blur-[2px] flex flex-col items-center justify-center z-10 select-none pointer-events-none"
+                  >
+                    <div className="flex flex-col items-center space-y-3 p-5 rounded-2xl bg-[#fdf8e8] border border-[#c2b18c] shadow-[0_8px_30px_rgba(70,58,40,0.12)]">
+                      <div className="relative">
+                        <div className="w-7 h-7 rounded-full border-2 border-[#ddceac] border-t-[#a8621f] animate-spin" />
+                        <div className="absolute inset-0 flex items-center justify-center">
+                          <div className="w-1.5 h-1.5 rounded-full bg-[#a8621f]" />
+                        </div>
+                      </div>
+                      <div className="text-center space-y-0.5">
+                        <div className="text-xs font-semibold text-[#2e2515]">Connecting to Gateway...</div>
+                        <div className="text-[10px] text-[#8b7c5c] font-mono truncate max-w-[200px]">
+                          {activeTab.displayUrl}
+                        </div>
+                      </div>
+                    </div>
+                  </motion.div>
+                )}
+
+                {/* Non-intrusive Helper Floating Bar for External Sites */}
+                <div className="absolute bottom-2.5 right-3 z-20 flex items-center space-x-2.5 bg-[#fdf8e8] border border-[#c2b18c] px-3.5 py-1.5 rounded-full shadow-[0_4px_16px_rgba(70,58,40,0.15)] text-[10px] font-whyte-mono text-[#3f3520]">
+                  <span className="flex items-center space-x-1 text-[#a8621f]">
+                    <Shield className="w-3 h-3 text-[#a8621f]" />
+                    <span className="font-semibold">{activeTab.useProxy ? "Proxy Route" : "Direct Connection"}</span>
+                  </span>
+                  <span className="text-[#8b7c5c]/40">|</span>
+                  <button
+                    onClick={handleToggleProxy}
+                    className="hover:text-[#a8621f] transition-colors"
+                  >
+                    {activeTab.useProxy ? "Switch to Direct" : "Switch to Proxy"}
+                  </button>
+                  <span className="text-[#8b7c5c]/40">|</span>
+                  <button
+                    onClick={handleOpenExternal}
+                    className="flex items-center space-x-1 hover:text-[#a8621f] transition-colors"
+                  >
+                    <span>Pop Out</span>
+                    <ExternalLink className="w-2.5 h-2.5" />
+                  </button>
+                </div>
+              </div>
+            )}
+          </motion.div>
+        </AnimatePresence>
       </div>
 
       {/* 5. Browser Telemetry Status Bar */}
@@ -517,14 +560,16 @@ export default function Browser({ windowId: _windowId }: BrowserProps) {
       />
 
       {/* 6. History / Bookmarks Drawer */}
-      {isHistoryOpen && (
-        <BrowserHistoryModal
-          history={history}
-          onNavigate={handleNavigate}
-          onClearHistory={handleClearHistory}
-          onClose={() => setIsHistoryOpen(false)}
-        />
-      )}
+      <AnimatePresence>
+        {isHistoryOpen && (
+          <BrowserHistoryModal
+            history={history}
+            onNavigate={handleNavigate}
+            onClearHistory={handleClearHistory}
+            onClose={() => setIsHistoryOpen(false)}
+          />
+        )}
+      </AnimatePresence>
     </div>
   );
 }

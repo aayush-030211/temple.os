@@ -43,8 +43,6 @@ export const WindowFrame: React.FC<WindowFrameProps> = ({ instance }) => {
     minSize
   );
 
-  if (isMinimized) return null;
-
   // Maximize geometry clamping
   const currentX = isMaximized ? 16 : position.x;
   const currentY = isMaximized ? TOPBAR_HEIGHT + 12 : position.y;
@@ -82,11 +80,22 @@ export const WindowFrame: React.FC<WindowFrameProps> = ({ instance }) => {
           moveWindow(id, { x: newX, y: newY });
         }
       }}
-      initial={{ opacity: 0, scale: 0.98, y: 10 }}
-      animate={{ opacity: 1, scale: 1, y: 0 }}
-      exit={{ opacity: 0, scale: 0.96, y: 15 }}
-      transition={{ duration: 0.2, ease: "easeOut" }}
-      className={`overflow-hidden flex flex-col pointer-events-auto rounded-[18px] transition-all duration-200 ${
+      initial={{ opacity: 0, scale: 0.92, y: 22 }}
+      animate={{
+        opacity: isMinimized ? 0 : 1,
+        scale: isMinimized ? 0.8 : 1,
+        y: isMinimized ? 80 : 0,
+      }}
+      exit={{ opacity: 0, scale: 0.92, y: 18 }}
+      transition={{
+        type: "spring",
+        damping: 28,
+        stiffness: 350,
+        mass: 0.65,
+      }}
+      className={`overflow-hidden flex flex-col rounded-[18px] transition-[border-color,box-shadow] duration-200 ${
+        isMinimized ? "pointer-events-none" : "pointer-events-auto"
+      } ${
         isFocused
           ? "smoked-glass-window smoked-glass-window-focused opacity-100"
           : "smoked-glass-window opacity-95"

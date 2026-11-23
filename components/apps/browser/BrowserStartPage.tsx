@@ -13,9 +13,9 @@ export const BrowserStartPage: React.FC<BrowserStartPageProps> = ({ onNavigate }
   const [searchQuery, setSearchQuery] = useState("");
   const [timeString, setTimeString] = useState("");
   const [rainEnabled, setRainEnabled] = useState(true);
-  const [currentFrame, setCurrentFrame] = useState(0);
 
   const canvasRef = useRef<HTMLCanvasElement | null>(null);
+  const frameCounterRef = useRef<HTMLSpanElement | null>(null);
   const animFrameIdRef = useRef<number | null>(null);
   const frameRef = useRef(0);
   const rainRef = useRef(true);
@@ -191,10 +191,12 @@ export const BrowserStartPage: React.FC<BrowserStartPageProps> = ({ onNavigate }
         ctx.stroke();
       }
 
-      // Progress accumulation
+      // Progress accumulation without triggering React re-renders
       if (frameRef.current < 365) {
         frameRef.current = Math.min(365, frameRef.current + 1.2);
-        setCurrentFrame(Math.floor(frameRef.current));
+        if (frameCounterRef.current) {
+          frameCounterRef.current.textContent = String(Math.floor(frameRef.current));
+        }
       }
 
       // Draw the Tenshu tower in background
@@ -254,7 +256,9 @@ export const BrowserStartPage: React.FC<BrowserStartPageProps> = ({ onNavigate }
   const handleRebuild = () => {
     soundManager.playClick();
     frameRef.current = 0;
-    setCurrentFrame(0);
+    if (frameCounterRef.current) {
+      frameCounterRef.current.textContent = "0";
+    }
   };
 
   const handleToggleRain = () => {
@@ -411,7 +415,7 @@ export const BrowserStartPage: React.FC<BrowserStartPageProps> = ({ onNavigate }
         {/* Center: Frame Counter */}
         <div className="flex items-center space-x-1.5 font-mono">
           <span className="text-[#a8621f] font-semibold">FRAME</span>
-          <span className="text-[#2e2515] font-bold">{currentFrame}</span>
+          <span ref={frameCounterRef} className="text-[#2e2515] font-bold">0</span>
           <span className="text-[#8b7c5c]/60">/ 365</span>
         </div>
 

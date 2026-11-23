@@ -10,9 +10,7 @@ export const WindowRenderer: React.FC = () => {
     <div className="absolute inset-0 pointer-events-none overflow-hidden">
       <AnimatePresence>
         {windows.map((win) => (
-          <div key={win.id} className="pointer-events-auto">
-            <WindowFrame instance={win} />
-          </div>
+          <WindowFrame key={win.id} instance={win} />
         ))}
       </AnimatePresence>
     </div>

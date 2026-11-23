@@ -2,6 +2,7 @@
 
 import React, { useState } from "react";
 import { X, Trash2, Search, Clock, ExternalLink, Globe } from "lucide-react";
+import { motion } from "framer-motion";
 import { HistoryItem } from "./browser.types";
 import { soundManager } from "@/lib/sound";
 
@@ -27,8 +28,20 @@ export const BrowserHistoryModal: React.FC<BrowserHistoryModalProps> = ({
   );
 
   return (
-    <div className="absolute inset-0 z-50 bg-[#2e2515]/60 backdrop-blur-sm flex items-center justify-center p-4">
-      <div className="w-full max-w-lg bg-[#fdf1d6] border-2 border-[#c2b18c] rounded-2xl shadow-[0_25px_60px_rgba(46,37,21,0.3)] flex flex-col max-h-[85vh] overflow-hidden text-[#2e2515]">
+    <motion.div
+      initial={{ opacity: 0 }}
+      animate={{ opacity: 1 }}
+      exit={{ opacity: 0 }}
+      transition={{ duration: 0.15 }}
+      className="absolute inset-0 z-50 bg-[#2e2515]/60 backdrop-blur-xs flex items-center justify-center p-4"
+    >
+      <motion.div
+        initial={{ opacity: 0, scale: 0.94, y: 12 }}
+        animate={{ opacity: 1, scale: 1, y: 0 }}
+        exit={{ opacity: 0, scale: 0.94, y: 8 }}
+        transition={{ type: "spring", damping: 25, stiffness: 350 }}
+        className="w-full max-w-lg bg-[#fdf1d6] border-2 border-[#c2b18c] rounded-2xl shadow-[0_25px_60px_rgba(46,37,21,0.3)] flex flex-col max-h-[85vh] overflow-hidden text-[#2e2515]"
+      >
         {/* Header */}
         <div className="flex items-center justify-between p-4 border-b border-[#c2b18c] select-none bg-[#f7e5c6]">
           <div className="flex items-center space-x-2 text-sm font-semibold tracking-wide text-[#2e2515]">
@@ -120,7 +133,7 @@ export const BrowserHistoryModal: React.FC<BrowserHistoryModalProps> = ({
             ))
           )}
         </div>
-      </div>
-    </div>
+      </motion.div>
+    </motion.div>
   );
 };
