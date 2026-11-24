@@ -15,7 +15,7 @@ import { useSystemStore } from "@/stores/useSystemStore";
 // Direct subpath import targets TempleNightScene, bypassing Webpack Asset Modules schema limitations
 const TempleNightScene = dynamic(
   () =>
-    import("@/components/scene/TempleNightScene").then(
+    import("@designcodeio/threeui/components/TempleNightScene").then(
       (mod) => mod.TempleNightScene
     ),
   { ssr: false }

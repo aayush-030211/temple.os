@@ -57,8 +57,11 @@ export const Desktop: React.FC<DesktopProps> = ({ onOpenAbout }) => {
       }}
       className="relative w-screen h-screen overflow-hidden select-none text-[#F8F4EC] font-whyte pointer-events-none"
     >
+      {/* Subtle hairline runway grid background overlay */}
+      <div className="absolute inset-0 opacity-[0.025] pointer-events-none bg-[linear-gradient(to_right,#ffd27d_1px,transparent_1px),linear-gradient(to_bottom,#ffd27d_1px,transparent_1px)] bg-[size:5rem_5rem] z-[1]" />
+
       {/* Discreet, soothing ambient footer badge (Never overlaps with windows) */}
-      <div className="fixed bottom-4 right-6 pointer-events-none text-[#ffd27d]/80 font-whyte-mono text-[10px] uppercase tracking-[0.2em] select-none flex items-center space-x-2 z-[2] bg-[rgba(14,20,32,0.60)] backdrop-blur-md px-3.5 py-1.5 rounded-full border border-white/10">
+      <div className="fixed bottom-4 right-6 pointer-events-none text-[#ffd27d]/70 font-whyte-mono text-[10px] uppercase tracking-[0.2em] select-none flex items-center space-x-2 z-[2] bg-[rgba(16,24,42,0.45)] backdrop-blur-md px-3.5 py-1.5 rounded-full border border-[rgba(255,210,125,0.2)]">
         <span className="w-1.5 h-1.5 rounded-full bg-[#ffd27d] animate-pulse shadow-[0_0_6px_#ffd27d]" />
         <span>TEMPLE NIGHT · 35.65° N, 139.74° E</span>
       </div>
