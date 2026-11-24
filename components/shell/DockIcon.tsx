@@ -53,13 +53,13 @@ export const DockIcon: React.FC<DockIconProps> = ({ appDef, mouseX }) => {
     <motion.div
       ref={iconRef}
       style={{ scale, y: yOffset }}
-      whileTap={{ scale: 0.88 }}
-      transition={{ type: "spring", stiffness: 400, damping: 25 }}
+      whileTap={{ scale: 0.90 }}
+      transition={{ type: "spring", stiffness: 450, damping: 26, mass: 0.5 }}
       onClick={handleClick}
       className="relative group flex flex-col items-center cursor-pointer select-none"
     >
       {/* Squircle button with hairline warm gold rim */}
-      <div className={`w-12 h-12 rounded-[16px] flex items-center justify-center border transition-all relative overflow-hidden ${
+      <div className={`w-12 h-12 rounded-[16px] flex items-center justify-center border transition-all duration-200 ease-out relative overflow-hidden ${
         isFocused
           ? "bg-[rgba(255,210,125,0.22)] border-[rgba(255,210,125,0.7)] gold-glow-sm"
           : "bg-[rgba(16,24,42,0.55)] border-[rgba(255,210,125,0.25)] hover:border-[rgba(255,210,125,0.6)] hover:bg-[rgba(22,34,58,0.7)]"

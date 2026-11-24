@@ -364,8 +364,13 @@ export const NinjaCompanion: React.FC = () => {
             <motion.div
               initial={{ opacity: 0, scale: 0.92, y: 14 }}
               animate={{ opacity: 1, scale: 1, y: 0 }}
-              exit={{ opacity: 0, scale: 0.88, y: 10 }}
-              transition={{ duration: 0.22, ease: "easeOut" }}
+              exit={{ opacity: 0, scale: 0.92, y: 10 }}
+              transition={{
+                type: "spring",
+                stiffness: 380,
+                damping: 28,
+                mass: 0.85,
+              }}
               className="w-[320px] sm:w-[380px] md:w-[410px] rounded-[20px] border border-white/10 shadow-[inset_0_1px_1px_0_rgba(255,255,255,0.08),0_20px_50px_-8px_rgba(0,0,0,0.85)] backdrop-blur-[20px] bg-[rgba(14,20,32,0.60)] text-[#F8F4EC] font-whyte relative overflow-hidden mb-2 p-3.5 flex flex-col"
               style={{
                 maxHeight: "500px",
@@ -694,8 +699,8 @@ export const NinjaCompanion: React.FC = () => {
             ============================================================== */}
         <div
           onClick={handleNinjaClick}
-          className={`group relative cursor-pointer flex flex-col items-center justify-center transition-transform duration-300 ${
-            isJumping ? "-translate-y-4 scale-110" : "hover:scale-105"
+          className={`group relative cursor-pointer flex flex-col items-center justify-center transition-transform duration-500 ease-[cubic-bezier(0.34,1.56,0.64,1)] ${
+            isJumping ? "-translate-y-5 scale-110" : "hover:scale-105"
           }`}
           title={isExpanded ? "Click to meditate / cycle samurai wisdom" : "Kage · Samurai AI (Click to open)"}
         >

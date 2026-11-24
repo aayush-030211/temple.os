@@ -70,11 +70,11 @@ export const BootLoader: React.FC<BootLoaderProps> = ({ onComplete }) => {
       }, 510);
     } catch {}
 
-    // Once all components have sequentially jumped and slid down (45% slower, ~1.68s), enter the OS
+    // Once all components have sequentially jumped and slid down smoothly, enter the OS
     setTimeout(() => {
       soundManager.playBootChime();
       onComplete();
-    }, 1680);
+    }, 1750);
   };
 
   const handleSkip = () => {
@@ -132,16 +132,18 @@ export const BootLoader: React.FC<BootLoaderProps> = ({ onComplete }) => {
       color: COLORS[Math.floor(Math.random() * COLORS.length)],
     }));
 
+    let currentAccelY = 1.0;
+
     const render = () => {
       ctx.clearRect(0, 0, width, height);
       const exiting = isExitingRef.current;
+      const targetAccelY = exiting ? 4.2 : 1.0;
+      currentAccelY += (targetAccelY - currentAccelY) * 0.08;
 
       for (let i = 0; i < petals.length; i++) {
         const p = petals[i];
-        // During exit: petals hop upward briefly then plunge down off screen
-        const accelY = exiting ? 4.5 : 1.0;
         p.x += p.vx;
-        p.y += p.vy * accelY;
+        p.y += p.vy * currentAccelY;
         p.rotation += p.vRot * 1.5;
         p.flip += p.vFlip * 1.5;
 
@@ -180,20 +182,33 @@ export const BootLoader: React.FC<BootLoaderProps> = ({ onComplete }) => {
     };
   }, []);
 
-  // Shared reusable helper for pure GPU jump-and-slide-down animation (tuned 45% slower)
+  // Shared reusable helper for pure GPU jump-and-slide-down animation with natural physics
   const jumpAndSlideDown = (delayMs: number): { animate: TargetAndTransition } => ({
     animate: isExiting
       ? {
-          y: [0, -38, 1200],
+          y: [0, -36, 1250],
           opacity: [1, 1, 0],
+          scale: [1, 1.015, 0.98],
           transition: {
             delay: delayMs / 1000,
-            duration: 0.95,
-            times: [0, 0.25, 1],
-            ease: "easeInOut",
+            y: {
+              duration: 1.05,
+              times: [0, 0.22, 1],
+              ease: ["easeOut", "easeIn"],
+            },
+            scale: {
+              duration: 1.05,
+              times: [0, 0.22, 1],
+              ease: ["easeOut", "easeIn"],
+            },
+            opacity: {
+              duration: 1.05,
+              times: [0, 0.75, 1],
+              ease: ["linear", "easeIn"],
+            },
           },
         }
-      : { y: 0, opacity: 1 },
+      : { y: 0, opacity: 1, scale: 1 },
   });
 
   return (

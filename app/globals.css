@@ -319,17 +319,19 @@ body {
 }
 
 .animate-ninja-float {
-  animation: ninjaFloat 4.2s ease-in-out infinite;
+  animation: ninjaFloat 4.6s cubic-bezier(0.45, 0.05, 0.55, 0.95) infinite;
+  will-change: transform;
 }
 
 .animate-ninja-headband {
-  animation: ninjaHeadbandWave 3.2s ease-in-out infinite;
+  animation: ninjaHeadbandWave 3.4s cubic-bezier(0.45, 0.05, 0.55, 0.95) infinite;
+  will-change: transform;
 }
 
 .animate-ninja-blink {
-  animation: ninjaBlink 4.5s ease-in-out infinite;
+  animation: ninjaBlink 4.8s ease-in-out infinite;
 }
 
 .lantern-halo {
-  animation: lanternHalo 3.5s ease-in-out infinite;
+  animation: lanternHalo 3.8s ease-in-out infinite;
 }

@@ -22,7 +22,7 @@ const KatanaSlash: React.FC = () => {
         x: ["-100%", "170%"],
         y: ["-100%", "170%"],
       }}
-      transition={{ duration: 0.18, ease: "easeOut" }}
+      transition={{ duration: 0.28, ease: [0.16, 1, 0.3, 1] }}
       className="absolute inset-0 pointer-events-none z-[9999]"
       style={{
         background:
@@ -101,16 +101,18 @@ export const WindowFrame: React.FC<WindowFrameProps> = ({ instance }) => {
           moveWindow(id, { x: newX, y: newY });
         }
       }}
-      initial={{ opacity: 0, scale: 0.98, y: 6 }}
+      initial={{ opacity: 0, scale: 0.94, y: 16 }}
       animate={{
         opacity: isMinimized ? 0 : 1,
-        scale: isMinimized ? 0.8 : 1,
+        scale: isMinimized ? 0.82 : 1,
         y: isMinimized ? 80 : 0,
       }}
-      exit={{ opacity: 0, scale: 0.98, y: 6 }}
+      exit={{ opacity: 0, scale: 0.94, y: 16 }}
       transition={{
-        duration: 0.1,
-        ease: "easeOut",
+        type: "spring",
+        stiffness: 360,
+        damping: 30,
+        mass: 0.8,
       }}
       className={`overflow-hidden flex flex-col rounded-[18px] transition-[border-color,box-shadow] duration-200 ${
         isMinimized ? "pointer-events-none" : "pointer-events-auto"

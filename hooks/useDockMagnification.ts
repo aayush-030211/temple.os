@@ -15,13 +15,15 @@ export function useDockMagnification(
   const yOffsetSync = useTransform(distance, [0, 80, 160], [-12, -5, 0]);
 
   const scale = useSpring(scaleSync, {
-    stiffness: 300,
+    stiffness: 280,
     damping: 22,
+    mass: 0.5,
   });
 
   const yOffset = useSpring(yOffsetSync, {
-    stiffness: 300,
+    stiffness: 280,
     damping: 22,
+    mass: 0.5,
   });
 
   return { scale, yOffset };
