@@ -5,7 +5,7 @@ import "@designcodeio/threeui/style.css";
 
 const TempleNightScene = dynamic(
   () =>
-    import("@designcodeio/threeui/components/TempleNightScene").then(
+    import("@/components/scene/TempleNightScene").then(
       (mod) => mod.TempleNightScene
     ),
   { ssr: false }

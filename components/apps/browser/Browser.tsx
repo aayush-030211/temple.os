@@ -538,7 +538,7 @@ export default function Browser({ windowId: _windowId }: BrowserProps) {
                 initialVideoId={
                   new URLSearchParams(activeTab.url.split("?")[1] || "").get("v") ||
                   extractYouTubeVideoId(activeTab.url) ||
-                  "jfKfPfyJRdk"
+                  "4xDzrJKXOOY"
                 }
                 onNavigate={handleNavigate}
               />
