@@ -36,12 +36,12 @@ export const COMMANDS: Record<string, TerminalCommand> = {
 
   uname: {
     name: "uname",
-    description: "Print kernel, immutable release & architecture",
+    description: "Print system release and platform architecture",
     run: (args) => {
       if (args[0] === "-a" || args[0] === "-r") {
-        return "Linux 6.12.4-ideal-atomic #1 SMP PREEMPT_DYNAMIC x86_64 GNU/Linux (Fedora Silverblue/Atomic Base)";
+        return "Temple.OS 2.6.0 x86_64 Spatial Web Runtime";
       }
-      return "Linux";
+      return "Temple.OS";
     },
   },
 
@@ -185,20 +185,18 @@ export const COMMANDS: Record<string, TerminalCommand> = {
 
   about: {
     name: "about",
-    description: "Display system overview and architect bio",
+    description: "Display system overview",
     run: () => [
-      "SYNTHWAVE OS v2.6.4 [Cassette-Futurist Architecture]",
-      "Architect: Principal Systems & UI/UX Software Engineer",
-      "Host Base: Immutable Atomic Linux with Btrfs, LUKS2+TPM2, and Flatpak",
-      "Frontend: Next.js (App Router), TypeScript, Tailwind CSS, Framer Motion, Zustand, Three.js",
-      "Design: Brushed hardware panels, phosphor CRT glow, glassmorphism UI.",
+      "TEMPLE.OS v2.6.0",
+      "Interactive Spatial Desktop & Focus Environment",
+      "Modules: Window Manager, Terminal, Media Synth, File Explorer, Web Viewer.",
     ],
   },
 
   whoami: {
     name: "whoami",
-    description: "Print current authenticated session identity",
-    run: () => "engineer@ideal-workstation:~ (SELinux Context: unconfined_u:unconfined_r:unconfined_t:s0-s0:c0.c1023)",
+    description: "Print active session user",
+    run: () => "guest@temple.os",
   },
 
   projects: {
@@ -220,24 +218,23 @@ export const COMMANDS: Record<string, TerminalCommand> = {
 
   skills: {
     name: "skills",
-    description: "List technical skill matrix",
+    description: "List supported runtime capabilities",
     run: () => [
-      "TECHNICAL SKILL MATRIX:",
-      "• Systems Engineering: Linux Kernel, Btrfs, systemd, cgroups v2, SELinux, LUKS2, TPM 2.0",
-      "• Virtualization & OCI: Distrobox, Podman, Flatpak, QEMU/KVM, Bubblewrap, Docker",
-      "• Frontend Architecture: React 19, Next.js 15, TypeScript, Tailwind CSS, Framer Motion, Three.js",
-      "• Performance & Networking: Web Audio API, WebSockets, DNS-over-TLS, eBPF, ZRAM tuning",
+      "RUNTIME CAPABILITIES:",
+      "• Multi-window Workspace & Keyboard Shortcuts",
+      "• Local Storage & Notes Persistence",
+      "• Procedural Web Audio Engine",
+      "• WebGL 3D Scene & Optical Gesture Control",
     ],
   },
 
   contact: {
     name: "contact",
-    description: "Print contact & social channels",
+    description: "Print workspace help channels",
     run: () => [
-      "GET IN TOUCH:",
-      "• Email: engineer@ideal-os.io",
-      "• GitHub: https://github.com/developer",
-      "• LinkedIn: https://linkedin.com/in/developer",
+      "WORKSPACE INFO:",
+      "• Session: Local Browser Runtime",
+      "• Tip: Use 'help' or 'open <app>' to launch tools.",
     ],
   },
 

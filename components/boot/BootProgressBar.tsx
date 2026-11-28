@@ -18,12 +18,12 @@ export const BootProgressBar: React.FC<BootProgressBarProps> = ({ progress }) =>
         />
       </div>
 
-      {/* Floating glowing sakura flower petal at the progress head */}
+      {/* Subtle glowing progress head */}
       <div
-        className="absolute top-1/2 -translate-y-1/2 -translate-x-1/2 pointer-events-none transition-all duration-100 ease-out text-sm will-change-[left]"
+        className="absolute top-1/2 -translate-y-1/2 -translate-x-1/2 pointer-events-none transition-all duration-100 ease-out will-change-[left]"
         style={{ left: `${clamped}%` }}
       >
-        🌸
+        <span className="block w-2.5 h-2.5 rounded-full bg-[#ffd27d] shadow-[0_0_10px_#ffd27d]" />
       </div>
     </div>
   );

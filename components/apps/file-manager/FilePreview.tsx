@@ -29,7 +29,7 @@ export const FilePreview: React.FC<FilePreviewProps> = ({ node }) => {
             {node.name}
           </h3>
           <span className="text-[10px] font-whyte-mono tracking-[0.15em] text-[#ffd27d]/80 uppercase">
-            NODE_ID: #{node.id}
+            {node.type.toUpperCase()} ITEM
           </span>
         </div>
 

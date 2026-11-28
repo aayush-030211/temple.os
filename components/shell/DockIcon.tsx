@@ -4,6 +4,7 @@ import React, { useRef } from "react";
 import { motion, MotionValue } from "framer-motion";
 import { AppDefinition } from "@/types/os.types";
 import { useWindowStore } from "@/stores/useWindowStore";
+import { useHostileStore } from "@/stores/useHostileStore";
 import { useDockMagnification } from "@/hooks/useDockMagnification";
 import { soundManager } from "@/lib/sound";
 
@@ -21,6 +22,8 @@ export const DockIcon: React.FC<DockIconProps> = ({ appDef, mouseX }) => {
   const openWindow = useWindowStore((state) => state.openWindow);
   const focusWindow = useWindowStore((state) => state.focusWindow);
   const minimizeWindow = useWindowStore((state) => state.minimizeWindow);
+  const lockdown = useHostileStore((state) => state.lockdown);
+  const triggerRejectionPulse = useHostileStore((state) => state.triggerRejectionPulse);
 
   // Check running state for this app
   const appWindows = windows.filter((w) => w.appId === appDef.id);
@@ -30,6 +33,12 @@ export const DockIcon: React.FC<DockIconProps> = ({ appDef, mouseX }) => {
   );
 
   const handleClick = () => {
+    if (lockdown) {
+      soundManager.playError();
+      triggerRejectionPulse();
+      return;
+    }
+
     soundManager.playClick();
 
     if (!isOpen) {
@@ -52,6 +61,7 @@ export const DockIcon: React.FC<DockIconProps> = ({ appDef, mouseX }) => {
   return (
     <motion.div
       ref={iconRef}
+      data-app-id={appDef.id}
       style={{ scale, y: yOffset }}
       whileTap={{ scale: 0.88 }}
       transition={{ type: "spring", stiffness: 400, damping: 25 }}

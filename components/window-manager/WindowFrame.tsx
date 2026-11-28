@@ -1,7 +1,9 @@
-import React, { useRef } from "react";
+import React, { useRef, useState } from "react";
 import { motion, useDragControls } from "framer-motion";
 import { WindowInstance } from "@/types/os.types";
 import { useWindowStore } from "@/stores/useWindowStore";
+import { useHostileStore } from "@/stores/useHostileStore";
+import { soundManager } from "@/lib/sound";
 import { WindowTitleBar } from "./WindowTitleBar";
 import { ResizeHandles } from "./ResizeHandles";
 import { useResizableWindow } from "@/hooks/useResizableWindow";
@@ -50,6 +52,17 @@ export const WindowFrame: React.FC<WindowFrameProps> = ({ instance }) => {
   const highestZ = useWindowStore((state) => state.highestZ);
   const isFocused = zIndex === highestZ;
 
+  const lockdown = useHostileStore((state) => state.lockdown);
+  const triggerRejectionPulse = useHostileStore((state) => state.triggerRejectionPulse);
+  const [rejectShake, setRejectShake] = useState(false);
+
+  const playReject = () => {
+    soundManager.playError();
+    triggerRejectionPulse();
+    setRejectShake(true);
+    setTimeout(() => setRejectShake(false), 360);
+  };
+
   const dragControls = useDragControls();
   const frameRef = useRef<HTMLDivElement>(null);
 
@@ -81,7 +94,14 @@ export const WindowFrame: React.FC<WindowFrameProps> = ({ instance }) => {
   return (
     <motion.div
       ref={frameRef}
-      onPointerDownCapture={() => focusWindow(id)}
+      data-window-id={id}
+      onPointerDownCapture={() => {
+        if (lockdown) {
+          playReject();
+          return;
+        }
+        focusWindow(id);
+      }}
       style={{
         zIndex,
         left: currentX,
@@ -90,12 +110,12 @@ export const WindowFrame: React.FC<WindowFrameProps> = ({ instance }) => {
         height: currentHeight,
         position: "absolute",
       }}
-      drag={!isMaximized}
+      drag={!isMaximized && !lockdown}
       dragControls={dragControls}
       dragListener={false}
       dragMomentum={false}
       onDragEnd={(_, info) => {
-        if (!isMaximized) {
+        if (!isMaximized && !lockdown) {
           const newX = Math.max(0, position.x + info.offset.x);
           const newY = Math.max(TOPBAR_HEIGHT, position.y + info.offset.y);
           moveWindow(id, { x: newX, y: newY });
@@ -106,16 +126,20 @@ export const WindowFrame: React.FC<WindowFrameProps> = ({ instance }) => {
         opacity: isMinimized ? 0 : 1,
         scale: isMinimized ? 0.8 : 1,
         y: isMinimized ? 80 : 0,
+        x: rejectShake ? [0, -10, 10, -6, 6, 0] : 0,
       }}
       exit={{ opacity: 0, scale: 0.98, y: 6 }}
-      transition={{
-        duration: 0.1,
-        ease: "easeOut",
-      }}
+      transition={
+        rejectShake
+          ? { type: "spring", stiffness: 550, damping: 14, duration: 0.32 }
+          : { duration: 0.1, ease: "easeOut" }
+      }
       className={`overflow-hidden flex flex-col rounded-[18px] transition-[border-color,box-shadow] duration-200 ${
         isMinimized ? "pointer-events-none" : "pointer-events-auto"
       } ${
-        isFocused
+        lockdown
+          ? "smoked-glass-window !border-red-500/75 shadow-[0_0_24px_rgba(239,68,68,0.3)]"
+          : isFocused
           ? "smoked-glass-window smoked-glass-window-focused opacity-100"
           : "smoked-glass-window opacity-95"
       }`}
@@ -126,6 +150,10 @@ export const WindowFrame: React.FC<WindowFrameProps> = ({ instance }) => {
       {/* Title bar with drag listener attachment */}
       <div
         onPointerDown={(e) => {
+          if (lockdown) {
+            playReject();
+            return;
+          }
           if (!isMaximized) {
             dragControls.start(e);
           }
@@ -147,10 +175,19 @@ export const WindowFrame: React.FC<WindowFrameProps> = ({ instance }) => {
         ) : (
           <div className="p-6 text-[#F8F4EC]/60">App content unavailable.</div>
         )}
+        {lockdown && (
+          <div
+            onPointerDown={(e) => {
+              e.stopPropagation();
+              playReject();
+            }}
+            className="absolute inset-0 z-40 bg-red-950/15 backdrop-blur-[1px] cursor-not-allowed"
+          />
+        )}
       </div>
 
-      {/* 8-axis resize handle layer (only when not maximized) */}
-      {!isMaximized && <ResizeHandles onStartResize={startResize} />}
+      {/* 8-axis resize handle layer (only when not maximized and not locked) */}
+      {!isMaximized && !lockdown && <ResizeHandles onStartResize={startResize} />}
     </motion.div>
   );
 };

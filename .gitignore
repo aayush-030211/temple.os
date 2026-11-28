@@ -33,3 +33,9 @@ yarn-error.log*
 
 # typescript
 *.tsbuildinfo
+
+# synapse-daemon
+/synapse-daemon/target/
+/synapse-daemon/synapse.toml
+*.token
+/.next-verify/

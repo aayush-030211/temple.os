@@ -1,7 +1,6 @@
 "use client";
 
 import React, { useState } from "react";
-import dynamic from "next/dynamic";
 import { AnimatePresence } from "framer-motion";
 import "@designcodeio/threeui/style.css";
 import { Desktop } from "@/components/shell/Desktop";
@@ -10,16 +9,11 @@ import { Dock } from "@/components/shell/Dock";
 import { AboutModal } from "@/components/shell/AboutModal";
 import { NinjaCompanion } from "@/components/shell/NinjaCompanion";
 import { BootLoader } from "@/components/boot/BootLoader";
+import { SceneHost } from "@/components/synapse/SceneHost";
+import { SynapseHUD } from "@/components/synapse/SynapseHUD";
+import { GlitchOverlay } from "@/components/synapse/GlitchOverlay";
+import { KineticHandController } from "@/components/synapse/KineticHandController";
 import { useSystemStore } from "@/stores/useSystemStore";
-
-// Direct subpath import targets TempleNightScene, bypassing Webpack Asset Modules schema limitations
-const TempleNightScene = dynamic(
-  () =>
-    import("@/components/scene/TempleNightScene").then(
-      (mod) => mod.TempleNightScene
-    ),
-  { ssr: false }
-);
 
 export default function Page() {
   const [isAboutOpen, setIsAboutOpen] = useState(false);
@@ -34,8 +28,8 @@ export default function Page() {
           "radial-gradient(ellipse at 50% 35%, #152238 0%, #0d1627 48%, #05070a 100%)",
       }}
     >
-      {/* 3D LIVE INTERACTIVE FRONTEND (Temple Night Ninja Scene) */}
-      <TempleNightScene className="w-full h-full absolute inset-0" />
+      {/* 3D LIVE INTERACTIVE FRONTEND (Temple Night by default; Synapse God's Eye when toggled) */}
+      <SceneHost />
 
       {/* SMOKED GLASSMORPHISM OPERATING SYSTEM (Floating Layers) */}
       <div className="absolute inset-0 z-10 pointer-events-none flex flex-col justify-between">
@@ -58,6 +52,11 @@ export default function Page() {
 
         {/* AI Shinobi Companion (Kage) */}
         <NinjaCompanion />
+
+        {/* Synapse.sh Additive Telemetry HUD, Glitch FX & Kinetic Hand Controller */}
+        <SynapseHUD />
+        <GlitchOverlay />
+        <KineticHandController />
 
         {/* System Architecture / About Modal */}
         <AboutModal

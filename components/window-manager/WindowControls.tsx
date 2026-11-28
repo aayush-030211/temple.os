@@ -1,6 +1,8 @@
 import React from "react";
 import { Minus, Square, Copy, X } from "lucide-react";
 import { useWindowStore } from "@/stores/useWindowStore";
+import { useHostileStore } from "@/stores/useHostileStore";
+import { soundManager } from "@/lib/sound";
 
 interface WindowControlsProps {
   windowId: string;
@@ -16,6 +18,8 @@ export const WindowControls: React.FC<WindowControlsProps> = ({
   const closeWindow = useWindowStore((state) => state.closeWindow);
   const minimizeWindow = useWindowStore((state) => state.minimizeWindow);
   const toggleMaximize = useWindowStore((state) => state.toggleMaximize);
+  const lockdown = useHostileStore((state) => state.lockdown);
+  const triggerRejectionPulse = useHostileStore((state) => state.triggerRejectionPulse);
 
   const btnClass = "w-6 h-6 rounded-[8px] border border-[rgba(255,210,125,0.25)] bg-[rgba(16,24,42,0.45)] text-[#F8F4EC] hover:border-[rgba(255,210,125,0.65)] hover:bg-[rgba(255,210,125,0.18)] hover:text-[#ffd27d] flex items-center justify-center transition-all";
 
@@ -25,6 +29,11 @@ export const WindowControls: React.FC<WindowControlsProps> = ({
       <button
         onClick={(e) => {
           e.stopPropagation();
+          if (lockdown) {
+            soundManager.playError();
+            triggerRejectionPulse();
+            return;
+          }
           minimizeWindow(windowId);
         }}
         className={btnClass}
@@ -38,6 +47,11 @@ export const WindowControls: React.FC<WindowControlsProps> = ({
       <button
         onClick={(e) => {
           e.stopPropagation();
+          if (lockdown) {
+            soundManager.playError();
+            triggerRejectionPulse();
+            return;
+          }
           toggleMaximize(windowId);
         }}
         className={btnClass}
@@ -55,6 +69,11 @@ export const WindowControls: React.FC<WindowControlsProps> = ({
       <button
         onClick={(e) => {
           e.stopPropagation();
+          if (lockdown) {
+            soundManager.playError();
+            triggerRejectionPulse();
+            return;
+          }
           closeWindow(windowId);
         }}
         className="w-6 h-6 rounded-[8px] border border-[rgba(255,210,125,0.25)] bg-[rgba(16,24,42,0.45)] text-[#F8F4EC] hover:border-red-400/60 hover:bg-red-500/20 hover:text-red-300 flex items-center justify-center transition-all"

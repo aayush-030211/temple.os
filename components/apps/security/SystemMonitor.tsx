@@ -13,13 +13,10 @@ export default function SystemMonitor() {
     soundManager.playClick();
     setIsRebuilding(true);
     setRebuildLogs([
-      "[1/5] Checking TPM 2.0 PCR 0+2+7 sealed keys... OK",
-      "[2/5] Reconciling immutable Btrfs subvolumes (@, @home, @snapshots)... OK",
-      "[3/5] Verifying zram-generator zstd swap (16.0 GB)... ACTIVE",
-      "[4/5] Enforcing SELinux and Firewalld (default-deny inbound)... VERIFIED",
-      "[5/6] Auditing Flatpak sandbox default-deny global overrides... ENFORCED",
-      "[6/6] CyberShield WAF & Anti-SSRF Data Loss Prevention... ACTIVE (DEFCON 1)",
-      "STATUS: System reconciled to 100% declared baseline. Zero data leak protocol enforced.",
+      "[1/4] Verifying local workspace integrity... OK",
+      "[2/4] Checking memory allocation & storage health... ACTIVE",
+      "[3/4] Checking sandbox network policy... VERIFIED",
+      "STATUS: Runtime healthy.",
     ]);
     setTimeout(() => {
       setIsRebuilding(false);
@@ -43,10 +40,10 @@ export default function SystemMonitor() {
           </div>
           <div className="min-w-0">
             <h2 className="text-sm font-semibold tracking-wider uppercase font-whyte text-[#F8F4EC] truncate">
-              Temple Night · System Architecture & Security
+              System Monitor & Runtime Health
             </h2>
             <p className="text-[11px] font-whyte-mono text-[#ffd27d]/80 truncate">
-              Linux 6.12.4-glass-atomic x86_64 · Measured Boot: 3.2s
+              Temple.OS 2.6.0 · Active Workspace Session
             </p>
           </div>
         </div>
@@ -153,10 +150,10 @@ export default function SystemMonitor() {
         <div className="flex items-center justify-between flex-wrap gap-2">
           <div className="space-y-0.5 min-w-0 mr-3">
             <h3 className="text-xs font-semibold uppercase tracking-wider text-[#F8F4EC] font-whyte">
-              System Declarative Reconciler
+              Runtime Diagnostics
             </h3>
             <p className="text-[11px] font-whyte-mono text-[#ffd27d]/80">
-              Atomically verify current runtime against Git declarative state
+              Run a local health check across active OS services
             </p>
           </div>
           <div className="flex items-center space-x-2 shrink-0">
@@ -164,7 +161,7 @@ export default function SystemMonitor() {
               onClick={handleRunAudit}
               className="px-3 py-1.5 rounded-[10px] border border-[rgba(255,210,125,0.25)] bg-[rgba(16,24,42,0.6)] text-[#F8F4EC] text-xs hover:border-[#ffd27d] hover:text-[#ffd27d] transition-all"
             >
-              Run Audit
+              Run Check
             </button>
             <button
               onClick={handleRunRebuild}
@@ -172,7 +169,7 @@ export default function SystemMonitor() {
               className="flex items-center space-x-1.5 px-3 py-1.5 rounded-[10px] bg-[#ffd27d] text-near-black font-semibold text-xs hover:bg-[#ffe5a8] transition-all gold-glow disabled:opacity-50"
             >
               <RefreshCw className={`w-3.5 h-3.5 ${isRebuilding ? "animate-spin" : ""}`} />
-              <span>{isRebuilding ? "Reconciling..." : "Reconcile"}</span>
+              <span>{isRebuilding ? "Checking..." : "Verify"}</span>
             </button>
           </div>
         </div>

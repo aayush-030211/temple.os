@@ -246,7 +246,9 @@ export const BootLoader: React.FC<BootLoaderProps> = ({ onComplete }) => {
         {...jumpAndSlideDown(410)}
       >
         <div className="flex items-center space-x-2.5 px-3.5 py-1.5 rounded-full border border-[rgba(255,210,125,0.25)] bg-[rgba(16,12,16,0.70)] shadow-lg">
-          <span className="text-sm">🌸</span>
+          <svg width="14" height="14" viewBox="0 0 24 24" fill="none" aria-hidden="true" className="shrink-0">
+            <path d="M12 2L14.8 9.2L22 12L14.8 14.8L12 22L9.2 14.8L2 12L9.2 9.2L12 2Z" fill="#ffd27d" fillOpacity="0.85" />
+          </svg>
           <span className="font-whyte font-bold text-xs tracking-wider text-[#F8F4EC]">
             TEMPLE<span className="text-[#ffd27d]">.OS</span>
           </span>
@@ -329,10 +331,10 @@ export const BootLoader: React.FC<BootLoaderProps> = ({ onComplete }) => {
                 />
               </div>
               <div
-                className="absolute top-1/2 -translate-y-1/2 -translate-x-1/2 pointer-events-none text-sm will-change-[left]"
+                className="absolute top-1/2 -translate-y-1/2 -translate-x-1/2 pointer-events-none will-change-[left]"
                 style={{ left: `${progressDisplay}%` }}
               >
-                🌸
+                <span className="block w-2.5 h-2.5 rounded-full bg-[#ffd27d] shadow-[0_0_10px_#ffd27d]" />
               </div>
             </div>
 

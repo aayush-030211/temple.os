@@ -11,18 +11,18 @@ export async function GET(req: NextRequest) {
 
   return NextResponse.json({
     status: "active",
-    shieldLevel: "MAXIMUM (DEFCON 1)",
+    shieldLevel: "ACTIVE",
     clientIp: ip,
     timestamp: Date.now(),
     stats: telemetry.stats,
     recentEvents: telemetry.recentEvents.slice(0, 30),
     protections: {
-      antiSsrf: "ENABLED (Loopback, Cloud Metadata & RFC1918 Private Ranges Blocked)",
-      dataLossPrevention: "ENABLED (Automatic Credential Redaction & Exfiltration Shield)",
-      xssDefense: "ENABLED (Payload Neutralization & Isolation)",
-      sqliDefense: "ENABLED (Pattern Interception Active)",
-      rateLimiter: "ENABLED (120 req/min Sliding Window)",
-      originIsolation: "ENABLED (Strict CSP Sandbox Header)",
+      antiSsrf: "Enabled (Private and Loopback Targets Blocked)",
+      dataLossPrevention: "Enabled (Query Token Redaction Active)",
+      xssDefense: "Enabled (Payload Filtering Active)",
+      sqliDefense: "Enabled (Pattern Filter Active)",
+      rateLimiter: "Enabled (120 req/min Window)",
+      originIsolation: "Enabled (Sandbox CSP Headers)",
     },
   });
 }

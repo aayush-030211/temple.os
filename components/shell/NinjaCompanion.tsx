@@ -15,6 +15,7 @@ import {
   ArrowRight,
   Bot,
   ExternalLink,
+  X,
 } from "lucide-react";
 import { useWindowStore } from "@/stores/useWindowStore";
 import { soundManager } from "@/lib/sound";
@@ -190,7 +191,7 @@ export const NinjaCompanion: React.FC = () => {
           {
             id: `app-${Date.now()}`,
             role: "assistant",
-            text: `⚔️ **System Notice:** ${appNames[latestWin.appId]}`,
+            text: `**System Notice:** ${appNames[latestWin.appId]}`,
             timestamp: new Date().toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" }),
           },
         ]);
@@ -219,8 +220,8 @@ export const NinjaCompanion: React.FC = () => {
         id: `key-${Date.now()}`,
         role: "assistant",
         text: trimmed
-          ? "🔑 **Gemini API Key Connected!** Full frontier intelligence is now authorized. Ask me any equation, coding problem, or complex question."
-          : "🔑 Gemini API Key cleared. Operating in local assistant mode.",
+          ? "**Gemini API Key Connected!** Full frontier intelligence is now authorized. Ask me any equation, coding problem, or complex question."
+          : "Gemini API Key cleared. Operating in local assistant mode.",
         timestamp: new Date().toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" }),
       },
     ]);
@@ -327,7 +328,7 @@ export const NinjaCompanion: React.FC = () => {
         {
           id: `err-${Date.now()}`,
           role: "assistant",
-          text: `⚠️ Master, communications link encountered an anomaly: ${err?.message || "Connection timeout"}. You can also check your Gemini API key in settings (🔑).`,
+          text: `Master, communications link encountered an anomaly: ${err?.message || "Connection timeout"}. You can also check your Gemini API key in settings.`,
           timestamp: new Date().toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" }),
         },
       ]);
@@ -486,9 +487,10 @@ export const NinjaCompanion: React.FC = () => {
                     </div>
                     <button
                       onClick={() => setShowKeyModal(false)}
-                      className="text-xs text-[#F8F4EC]/60 hover:text-[#F8F4EC]"
+                      aria-label="Close modal"
+                      className="text-xs text-[#F8F4EC]/60 hover:text-[#F8F4EC] p-0.5 rounded"
                     >
-                      ✕
+                      <X className="w-3.5 h-3.5" />
                     </button>
                   </div>
                   <p className="text-[10px] text-[#F8F4EC]/80 leading-relaxed">
@@ -653,7 +655,7 @@ export const NinjaCompanion: React.FC = () => {
                       }}
                       className="w-full py-1.5 px-3 rounded-[10px] bg-[rgba(16,24,42,0.6)] hover:bg-white/10 border border-white/10 text-[#F8F4EC] font-whyte-mono text-[11px] uppercase tracking-wider font-semibold transition-all flex items-center justify-center space-x-2 cursor-pointer"
                     >
-                      <span>⚡ {currentGuide.actionLabel}</span>
+                      <span>{currentGuide.actionLabel}</span>
                       <ArrowRight className="w-3.5 h-3.5 text-[#F8F4EC]" />
                     </button>
                   )}

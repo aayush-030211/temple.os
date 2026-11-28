@@ -252,6 +252,325 @@ class SoundManager {
     osc1.stop(now + 1.2);
     osc2.stop(now + 1.2);
   }
+
+  // Synthesized spiraling wind-chakra ignition for Right Hand (Naruto / Rasengan)
+  public playNarutoIgnite() {
+    if (!this.canPlay()) return;
+    this.initCtx();
+    if (!this.ctx) return;
+
+    try {
+      const now = this.ctx.currentTime;
+      const vol = this.getVolume();
+
+      // 1. Swirling wind chakra swoosh
+      const len = Math.floor(this.ctx.sampleRate * 0.42);
+      const buf = this.ctx.createBuffer(1, len, this.ctx.sampleRate);
+      const data = buf.getChannelData(0);
+      for (let i = 0; i < len; i++) data[i] = Math.random() * 2 - 1;
+
+      const noise = this.ctx.createBufferSource();
+      noise.buffer = buf;
+
+      const bp = this.ctx.createBiquadFilter();
+      bp.type = "bandpass";
+      bp.Q.setValueAtTime(2.6, now);
+      bp.frequency.setValueAtTime(340, now);
+      bp.frequency.exponentialRampToValueAtTime(2400, now + 0.18);
+      bp.frequency.exponentialRampToValueAtTime(1150, now + 0.4);
+
+      const nGain = this.ctx.createGain();
+      nGain.gain.setValueAtTime(0.001, now);
+      nGain.gain.linearRampToValueAtTime(vol * 0.16, now + 0.05);
+      nGain.gain.exponentialRampToValueAtTime(0.001, now + 0.42);
+
+      noise.connect(bp);
+      bp.connect(nGain);
+      nGain.connect(this.ctx.destination);
+      noise.start(now);
+
+      // 2. Sub-bass air compression thud
+      const sub = this.ctx.createOscillator();
+      const subGain = this.ctx.createGain();
+      sub.type = "sine";
+      sub.frequency.setValueAtTime(96, now);
+      sub.frequency.exponentialRampToValueAtTime(44, now + 0.3);
+      subGain.gain.setValueAtTime(vol * 0.22, now);
+      subGain.gain.exponentialRampToValueAtTime(0.001, now + 0.32);
+      sub.connect(subGain);
+      subGain.connect(this.ctx.destination);
+      sub.start(now);
+      sub.stop(now + 0.32);
+
+      // 3. Harmonic spiral shimmer
+      const shimmer = this.ctx.createOscillator();
+      const sGain = this.ctx.createGain();
+      shimmer.type = "triangle";
+      shimmer.frequency.setValueAtTime(480, now + 0.02);
+      shimmer.frequency.exponentialRampToValueAtTime(920, now + 0.32);
+      sGain.gain.setValueAtTime(0.001, now);
+      sGain.gain.linearRampToValueAtTime(vol * 0.08, now + 0.08);
+      sGain.gain.exponentialRampToValueAtTime(0.001, now + 0.35);
+      shimmer.connect(sGain);
+      sGain.connect(this.ctx.destination);
+      shimmer.start(now + 0.02);
+      shimmer.stop(now + 0.35);
+    } catch {}
+  }
+
+  // Synthesized high-voltage lightning snap + chirp burst for Left Hand (Sasuke / Chidori)
+  public playSasukeIgnite() {
+    if (!this.canPlay()) return;
+    this.initCtx();
+    if (!this.ctx) return;
+
+    try {
+      const now = this.ctx.currentTime;
+      const vol = this.getVolume();
+
+      // 1. Crisp lightning crackle noise whip
+      const len = Math.floor(this.ctx.sampleRate * 0.28);
+      const buf = this.ctx.createBuffer(1, len, this.ctx.sampleRate);
+      const data = buf.getChannelData(0);
+      for (let i = 0; i < len; i++) data[i] = Math.random() * 2 - 1;
+
+      const noise = this.ctx.createBufferSource();
+      noise.buffer = buf;
+
+      const hp = this.ctx.createBiquadFilter();
+      hp.type = "bandpass";
+      hp.Q.setValueAtTime(3.8, now);
+      hp.frequency.setValueAtTime(1800, now);
+      hp.frequency.exponentialRampToValueAtTime(5800, now + 0.14);
+
+      const nGain = this.ctx.createGain();
+      nGain.gain.setValueAtTime(vol * 0.17, now);
+      nGain.gain.exponentialRampToValueAtTime(0.001, now + 0.27);
+
+      noise.connect(hp);
+      hp.connect(nGain);
+      nGain.connect(this.ctx.destination);
+      noise.start(now);
+
+      // 2. Rapid thousand-birds electric chirps
+      const chirps = [
+        { delay: 0.0, f1: 3100, f2: 1900 },
+        { delay: 0.045, f1: 3750, f2: 2450 },
+        { delay: 0.095, f1: 2950, f2: 2150 },
+        { delay: 0.145, f1: 4200, f2: 2600 },
+      ];
+      chirps.forEach(({ delay, f1, f2 }) => {
+        if (!this.ctx) return;
+        const osc = this.ctx.createOscillator();
+        const g = this.ctx.createGain();
+        osc.type = "sawtooth";
+        osc.frequency.setValueAtTime(f1, now + delay);
+        osc.frequency.exponentialRampToValueAtTime(f2, now + delay + 0.055);
+        g.gain.setValueAtTime(vol * 0.075, now + delay);
+        g.gain.exponentialRampToValueAtTime(0.001, now + delay + 0.06);
+        osc.connect(g);
+        g.connect(this.ctx.destination);
+        osc.start(now + delay);
+        osc.stop(now + delay + 0.062);
+      });
+
+      // 3. Thunder impact drop
+      const boom = this.ctx.createOscillator();
+      const bGain = this.ctx.createGain();
+      boom.type = "triangle";
+      boom.frequency.setValueAtTime(145, now);
+      boom.frequency.exponentialRampToValueAtTime(52, now + 0.25);
+      bGain.gain.setValueAtTime(vol * 0.18, now);
+      bGain.gain.exponentialRampToValueAtTime(0.001, now + 0.26);
+      boom.connect(bGain);
+      bGain.connect(this.ctx.destination);
+      boom.start(now);
+      boom.stop(now + 0.26);
+    } catch {}
+  }
+
+  // Deep shockwave surge when both Naruto & Sasuke powers activate simultaneously
+  public playDualChakraSurge() {
+    if (!this.canPlay()) return;
+    this.initCtx();
+    if (!this.ctx) return;
+
+    try {
+      const now = this.ctx.currentTime;
+      const vol = this.getVolume();
+      const sub = this.ctx.createOscillator();
+      const g = this.ctx.createGain();
+      sub.type = "sine";
+      sub.frequency.setValueAtTime(76, now);
+      sub.frequency.exponentialRampToValueAtTime(34, now + 0.36);
+      g.gain.setValueAtTime(vol * 0.24, now);
+      g.gain.exponentialRampToValueAtTime(0.001, now + 0.38);
+      sub.connect(g);
+      g.connect(this.ctx.destination);
+      sub.start(now);
+      sub.stop(now + 0.38);
+    } catch {}
+  }
+
+  // Domain Expansion: Infinite Void — celestial chime + deep cosmic sweep
+  public playJjkVoid() {
+    if (!this.canPlay()) return;
+    this.initCtx();
+    if (!this.ctx) return;
+
+    try {
+      const now = this.ctx.currentTime;
+      const vol = this.getVolume();
+
+      // Deep cosmos sub pad
+      const sub = this.ctx.createOscillator();
+      const sGain = this.ctx.createGain();
+      sub.type = "sine";
+      sub.frequency.setValueAtTime(110, now);
+      sub.frequency.exponentialRampToValueAtTime(55, now + 0.85);
+      sGain.gain.setValueAtTime(0.001, now);
+      sGain.gain.linearRampToValueAtTime(vol * 0.2, now + 0.08);
+      sGain.gain.exponentialRampToValueAtTime(0.001, now + 0.9);
+      sub.connect(sGain);
+      sGain.connect(this.ctx.destination);
+      sub.start(now);
+      sub.stop(now + 0.92);
+
+      // Infinite Void crystalline chimes
+      [440, 659.25, 987.77, 1318.5].forEach((freq, i) => {
+        if (!this.ctx) return;
+        const osc = this.ctx.createOscillator();
+        const g = this.ctx.createGain();
+        osc.type = "sine";
+        osc.frequency.setValueAtTime(freq, now + i * 0.045);
+        g.gain.setValueAtTime(0.001, now + i * 0.045);
+        g.gain.linearRampToValueAtTime(vol * 0.075, now + i * 0.045 + 0.03);
+        g.gain.exponentialRampToValueAtTime(0.0008, now + i * 0.045 + 0.72);
+        osc.connect(g);
+        g.connect(this.ctx.destination);
+        osc.start(now + i * 0.045);
+        osc.stop(now + i * 0.045 + 0.75);
+      });
+    } catch {}
+  }
+
+  // Secret Technique: Hollow Purple — gravity collapse + singularity roar
+  public playJjkPurple() {
+    if (!this.canPlay()) return;
+    this.initCtx();
+    if (!this.ctx) return;
+
+    try {
+      const now = this.ctx.currentTime;
+      const vol = this.getVolume();
+
+      const bass = this.ctx.createOscillator();
+      const bGain = this.ctx.createGain();
+      bass.type = "triangle";
+      bass.frequency.setValueAtTime(140, now);
+      bass.frequency.exponentialRampToValueAtTime(34, now + 0.55);
+      bGain.gain.setValueAtTime(vol * 0.26, now);
+      bGain.gain.exponentialRampToValueAtTime(0.001, now + 0.58);
+      bass.connect(bGain);
+      bGain.connect(this.ctx.destination);
+      bass.start(now);
+      bass.stop(now + 0.6);
+
+      const core = this.ctx.createOscillator();
+      const cGain = this.ctx.createGain();
+      core.type = "sawtooth";
+      core.frequency.setValueAtTime(220, now);
+      core.frequency.exponentialRampToValueAtTime(660, now + 0.26);
+      core.frequency.exponentialRampToValueAtTime(165, now + 0.52);
+      const lp = this.ctx.createBiquadFilter();
+      lp.type = "lowpass";
+      lp.frequency.setValueAtTime(1600, now);
+      cGain.gain.setValueAtTime(0.001, now);
+      cGain.gain.linearRampToValueAtTime(vol * 0.1, now + 0.08);
+      cGain.gain.exponentialRampToValueAtTime(0.001, now + 0.54);
+      core.connect(lp);
+      lp.connect(cGain);
+      cGain.connect(this.ctx.destination);
+      core.start(now);
+      core.stop(now + 0.56);
+    } catch {}
+  }
+
+  // Reverse Cursed Technique: Red — sharp pressurized repulsion shockwave
+  public playJjkRed() {
+    if (!this.canPlay()) return;
+    this.initCtx();
+    if (!this.ctx) return;
+
+    try {
+      const now = this.ctx.currentTime;
+      const vol = this.getVolume();
+
+      const osc = this.ctx.createOscillator();
+      const g = this.ctx.createGain();
+      osc.type = "sawtooth";
+      osc.frequency.setValueAtTime(860, now);
+      osc.frequency.exponentialRampToValueAtTime(95, now + 0.26);
+      const bp = this.ctx.createBiquadFilter();
+      bp.type = "lowpass";
+      bp.frequency.setValueAtTime(2400, now);
+      g.gain.setValueAtTime(vol * 0.18, now);
+      g.gain.exponentialRampToValueAtTime(0.001, now + 0.28);
+      osc.connect(bp);
+      bp.connect(g);
+      g.connect(this.ctx.destination);
+      osc.start(now);
+      osc.stop(now + 0.3);
+    } catch {}
+  }
+
+  // Domain Expansion: Malevolent Shrine — dark temple bell + Dismantle slash burst
+  public playJjkShrine() {
+    if (!this.canPlay()) return;
+    this.initCtx();
+    if (!this.ctx) return;
+
+    try {
+      const now = this.ctx.currentTime;
+      const vol = this.getVolume();
+
+      // Deep ominous shrine bell
+      [185, 277.5, 442].forEach((freq, idx) => {
+        if (!this.ctx) return;
+        const osc = this.ctx.createOscillator();
+        const g = this.ctx.createGain();
+        osc.type = idx === 0 ? "triangle" : "sine";
+        osc.frequency.setValueAtTime(freq, now);
+        osc.frequency.exponentialRampToValueAtTime(freq * 0.96, now + 0.95);
+        g.gain.setValueAtTime(vol * (idx === 0 ? 0.2 : 0.08), now);
+        g.gain.exponentialRampToValueAtTime(0.001, now + 0.95);
+        osc.connect(g);
+        g.connect(this.ctx.destination);
+        osc.start(now);
+        osc.stop(now + 0.98);
+      });
+
+      // Dismantle twin blade slash noise
+      const len = Math.floor(this.ctx.sampleRate * 0.2);
+      const buf = this.ctx.createBuffer(1, len, this.ctx.sampleRate);
+      const data = buf.getChannelData(0);
+      for (let i = 0; i < len; i++) data[i] = Math.random() * 2 - 1;
+      const noise = this.ctx.createBufferSource();
+      noise.buffer = buf;
+      const bp = this.ctx.createBiquadFilter();
+      bp.type = "bandpass";
+      bp.Q.setValueAtTime(3.2, now);
+      bp.frequency.setValueAtTime(2200, now);
+      bp.frequency.exponentialRampToValueAtTime(5200, now + 0.14);
+      const nGain = this.ctx.createGain();
+      nGain.gain.setValueAtTime(vol * 0.15, now + 0.04);
+      nGain.gain.exponentialRampToValueAtTime(0.001, now + 0.2);
+      noise.connect(bp);
+      bp.connect(nGain);
+      nGain.connect(this.ctx.destination);
+      noise.start(now + 0.04);
+    } catch {}
+  }
 }
 
 export const soundManager = new SoundManager();

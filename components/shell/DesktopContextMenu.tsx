@@ -78,7 +78,7 @@ export const DesktopContextMenu: React.FC<DesktopContextMenuProps> = ({
       <div className="border-t border-[rgba(255,210,125,0.2)] my-1" />
 
       <div className="px-3 py-1.5 text-[10px] font-whyte-mono text-[#ffd27d]/70 uppercase tracking-[0.15em]">
-        SMOKED NAVY OS v2.6.0
+        TEMPLE.OS v2.6.0
       </div>
     </div>
   );

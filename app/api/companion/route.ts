@@ -35,7 +35,7 @@ function solveLocalEquation(query: string): string | null {
       if (!/[^0-9+\-*/().\s*]/.test(sanitized)) {
         const result = Function(`"use strict"; return (${sanitized})`)();
         if (typeof result === "number" && !isNaN(result) && isFinite(result)) {
-          return `🧮 **Equation Result:**\n\`${mathExpr} = ${result}\`\n\n*(Solved via Kage's local arithmetic engine. For deep algebraic proofs and calculus, enter your Gemini API key in settings!)*`;
+          return `**Equation Result:**\n\`${mathExpr} = ${result}\`\n\n*(Solved via Kage's local arithmetic engine. For deep algebraic proofs and calculus, enter your Gemini API key in settings.)*`;
         }
       }
     } catch {}
@@ -54,7 +54,7 @@ function solveLocalEquation(query: string): string | null {
 
       if (a !== 0) {
         const x = (c - b) / a;
-        return `🧮 **Step-by-Step Linear Solution:**\n\n1. Equation: \`${a}x + (${b}) = ${c}\`\n2. Subtract constant: \`${a}x = ${c - b}\`\n3. Divide by coefficient: \`x = ${x}\`\n\n**Result:** **\`x = ${x}\`**`;
+        return `**Step-by-Step Linear Solution:**\n\n1. Equation: \`${a}x + (${b}) = ${c}\`\n2. Subtract constant: \`${a}x = ${c - b}\`\n3. Divide by coefficient: \`x = ${x}\`\n\n**Result:** **\`x = ${x}\`**`;
       }
     } catch {}
   }
@@ -148,7 +148,7 @@ export async function POST(req: NextRequest) {
         }
 
         return NextResponse.json({
-          reply: `⚠️ **Gemini API Error:** ${geminiError?.message || "Failed to contact Gemini servers."}\n\nPlease check your Gemini API key in companion settings (🔑) or verify your network connection.`,
+          reply: `**Gemini API Error:** ${geminiError?.message || "Failed to contact Gemini servers."}\n\nPlease check your Gemini API key in companion settings or verify your network connection.`,
           model: "error",
           isLiveGemini: false,
         });
@@ -208,7 +208,7 @@ export async function POST(req: NextRequest) {
 
     // General fallback guiding user to connect their free Gemini key for full AI authority
     return NextResponse.json({
-      reply: `Master, I am Kage, your Shinobi Companion. I am standing by to give you answers to **any question, equation, or coding task** using Google Gemini! ⚡\n\n🔑 To give me full frontier AI authority, tap the **Key (🔑)** button above and paste your Gemini API key (from [Google AI Studio](https://aistudio.google.com/)).\n\nYou can ask me:\n- *"Solve 3x + 12 = 45"*\n- *"Explain Schrödinger's cat in simple terms"*\n- *"Write a Next.js server action"*\n- *"What is the capital of Kyoto period Japan?"*`,
+      reply: `Master, I am Kage, your Shinobi Companion. I am standing by to give you answers to **any question, equation, or coding task** using Google Gemini.\n\nTo grant full frontier AI authority, open the **Key** icon above and paste your Gemini API key (from [Google AI Studio](https://aistudio.google.com/)).\n\nYou can ask me:\n- *"Solve 3x + 12 = 45"*\n- *"Explain Schrödinger's cat in simple terms"*\n- *"Write a Next.js server action"*\n- *"What is the capital of Kyoto period Japan?"*`,
       model: "local-shinobi",
       isLiveGemini: false,
       needsKey: true,

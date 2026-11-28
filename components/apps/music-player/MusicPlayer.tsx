@@ -23,6 +23,7 @@ import {
   Sparkles,
   Youtube,
   Tv,
+  X,
 } from "lucide-react";
 import { soundManager } from "@/lib/sound";
 import {
@@ -478,7 +479,7 @@ export default function MusicPlayerApp() {
                     : "border-transparent text-[#F8F4EC]/60 hover:text-[#F8F4EC]"
                 }`}
               >
-                ⛩️ Curated Beats
+                Curated Beats
               </button>
             </div>
 
@@ -674,9 +675,10 @@ export default function MusicPlayerApp() {
               </div>
               <button
                 onClick={() => setShowKeyModal(false)}
-                className="text-[#F8F4EC]/60 hover:text-[#F8F4EC] text-xs font-whyte-mono"
+                className="text-[#F8F4EC]/60 hover:text-[#F8F4EC] text-xs font-whyte-mono inline-flex items-center space-x-1"
               >
-                ✕ Close
+                <X className="w-3.5 h-3.5" />
+                <span>Close</span>
               </button>
             </div>
 

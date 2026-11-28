@@ -1,0 +1,85 @@
+# Synapse.sh Hostile Productivity Daemon Configuration
+# Copy to %APPDATA%\synapse-daemon\synapse.toml (or pass --config <path>)
+
+[server]
+# Must remain loopback to prevent LAN exposure
+bind = "127.0.0.1"
+port = 7777
+token_path = "%LOCALAPPDATA%\\synapse-daemon\\auth.token"
+pipe_name = "\\\\.\\pipe\\synapse-build"
+allowed_origins = [
+  "https://temple-os-kappa.vercel.app",
+  "http://localhost:3000",
+  "http://127.0.0.1:3000"
+]
+
+[monitor]
+poll_interval_ms = 250
+# Set true to use Win32 SetWinEventHook instead of polling
+use_winevent_hook = false
+# Privacy default: keep false so daemon logs never store raw window titles or URLs
+log_titles = false
+# Optional privacy mode: set true so WS payloads send sanitized domain/category hints instead of full tab titles
+redact_ws_titles = false
+
+[hostile_loop]
+grace_seconds = 8
+return_hysteresis_ms = 1000
+recovery_cooldown_seconds = 5
+min_build_duration_ms = 350
+
+allow_processes = [
+  "code.exe",
+  "cursor.exe",
+  "windowsterminal.exe",
+  "wezterm-gui.exe",
+  "alacritty.exe",
+  "pwsh.exe",
+  "powershell.exe",
+  "cmd.exe",
+  "devenv.exe"
+]
+
+deny_processes = [
+  "discord.exe",
+  "steam.exe",
+  "spotify.exe",
+  "vlc.exe",
+  "epicgameslauncher.exe"
+]
+
+# Evaluated BEFORE deny_title_keywords to avoid locking on docs/research tabs
+allow_title_keywords = [
+  "localhost",
+  "127.0.0.1",
+  "docs.rs",
+  "developer.mozilla.org",
+  "github.com",
+  "stackoverflow",
+  "nextjs.org",
+  "doc.rust-lang.org",
+  "cppreference"
+]
+
+deny_title_keywords = [
+  "youtube",
+  "reddit",
+  "twitter",
+  "x.com",
+  "instagram",
+  "tiktok",
+  "twitch",
+  "netflix"
+]
+
+build_tools = [
+  "cargo",
+  "rustc",
+  "gcc",
+  "clang",
+  "make",
+  "cmake",
+  "ninja",
+  "pytest",
+  "python"
+]

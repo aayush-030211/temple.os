@@ -98,13 +98,13 @@ export const BrowserFirewallModal: React.FC<BrowserFirewallModalProps> = ({ onCl
             </div>
             <div>
               <div className="flex items-center space-x-2">
-                <span className="font-bold text-sm text-[#2e2515]">CYBERSHIELD FIREWALL</span>
+                <span className="font-bold text-sm text-[#2e2515]">NETWORK SHIELD</span>
                 <span className="px-2 py-0.5 rounded-full text-[9px] font-mono font-bold bg-emerald-100 text-emerald-800 border border-emerald-300">
-                  DEFCON 1 · ZERO LEAK
+                  ACTIVE
                 </span>
               </div>
               <p className="text-[11px] text-[#8b7c5c]">
-                Backend WAF, SSRF Guard, and Credential Exfiltration Interceptor
+                Proxy Request Filter and Session Guard
               </p>
             </div>
           </div>
