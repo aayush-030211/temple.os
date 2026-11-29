@@ -50,13 +50,46 @@ export interface HandFrame {
   jjkTech: JjkTechniqueType;
 }
 
+export type TrackerLifecycleStatus = "starting" | "loading_model" | "ready";
 type FrameCallback = (frame: HandFrame) => void;
 type ErrorCallback = (message: string) => void;
+type StatusCallback = (status: TrackerLifecycleStatus) => void;
 
-const MODEL_URL =
+const LOCAL_MODEL_URL = "/mediapipe/models/hand_landmarker.task";
+const REMOTE_MODEL_URL =
   "https://storage.googleapis.com/mediapipe-models/hand_landmarker/hand_landmarker/float16/1/hand_landmarker.task";
 const LOCAL_WASM_PATH = "/mediapipe/wasm";
 const CDN_WASM_PATH = "https://cdn.jsdelivr.net/npm/@mediapipe/tasks-vision@latest/wasm";
+
+let cameraReleaseCooldownPromise: Promise<void> = Promise.resolve();
+
+function withTimeout<T>(promise: Promise<T>, ms: number, message: string): Promise<T> {
+  let timer: ReturnType<typeof setTimeout> | undefined;
+  const timeout = new Promise<never>((_, reject) => {
+    timer = setTimeout(() => reject(new Error(message)), ms);
+  });
+  return Promise.race([promise, timeout]).finally(() => {
+    if (timer !== undefined) clearTimeout(timer);
+  });
+}
+
+function formatCameraError(err: unknown): string {
+  if (err instanceof DOMException) {
+    if (err.name === "NotAllowedError" || err.name === "PermissionDeniedError") {
+      return "Camera permission denied — allow webcam access in browser";
+    }
+    if (err.name === "NotFoundError" || err.name === "DevicesNotFoundError") {
+      return "No webcam detected on this device";
+    }
+    if (err.name === "NotReadableError" || err.name === "TrackStartError") {
+      return "Webcam busy — close other camera apps and retry";
+    }
+    if (err.name === "OverconstrainedError") {
+      return "Webcam format unsupported — retry";
+    }
+  }
+  return err instanceof Error ? err.message : "Failed to initialize webcam hand tracking";
+}
 
 function dist2D(a: Point3D, b: Point3D): number {
   return Math.hypot(a.x - b.x, a.y - b.y);
@@ -134,8 +167,8 @@ export function classifyHandPose(
   };
 
   const thumbSpread =
-    dist2D(thumbTip, pinkyMcp) > dist2D(thumbIp, pinkyMcp) * 1.08 &&
-    dist2D(thumbTip, indexMcp) / handSize > 0.44;
+    dist2D(thumbTip, pinkyMcp) > dist2D(thumbIp, pinkyMcp) * 1.06 &&
+    dist2D(thumbTip, indexMcp) / handSize > 0.38;
   const index = isFingerUp(8, 6, 5);
   const middle = isFingerUp(12, 10, 9);
   const ring = isFingerUp(16, 14, 13);
@@ -277,6 +310,15 @@ class HandSlotTracker {
 
 export class HandTracker {
   private landmarker: import("@mediapipe/tasks-vision").HandLandmarker | null = null;
+  private visionTasks: unknown = null;
+  private handLandmarkerCtor:
+    | typeof import("@mediapipe/tasks-vision").HandLandmarker
+    | null = null;
+  private activeDelegate: "GPU" | "CPU" = "GPU";
+  private activeModelPath: string = LOCAL_MODEL_URL;
+  private consecutiveInferErrors = 0;
+  private switchingDelegate = false;
+
   private video: HTMLVideoElement | null = null;
   private stream: MediaStream | null = null;
   private rafId: number | null = null;
@@ -284,7 +326,7 @@ export class HandTracker {
   private lastInferAt = 0;
   private lastInferTs = 0;
   private lastVideoTime = -1;
-  private readonly minInferIntervalMs = 15; // up to ~60fps fluent tracking
+  private readonly minInferIntervalMs = 8; // yield per genuine camera frame (~60fps) without 16.6ms RAF beat skips
 
   private slots: Record<"left" | "right", HandSlotTracker> = {
     left: new HandSlotTracker(),
@@ -298,7 +340,173 @@ export class HandTracker {
   private jjkCommitted: JjkTechniqueType = "neutral";
   private jjkCandidate: { tech: JjkTechniqueType; since: number } | null = null;
 
-  public async start(onFrame: FrameCallback, onError: ErrorCallback): Promise<boolean> {
+  private async openCameraStream(): Promise<MediaStream> {
+    const attempts: MediaStreamConstraints[] = [
+      {
+        video: {
+          width: { ideal: 640 },
+          height: { ideal: 480 },
+          frameRate: { ideal: 60 },
+          facingMode: "user",
+        },
+        audio: false,
+      },
+      {
+        video: {
+          width: { ideal: 640 },
+          height: { ideal: 480 },
+        },
+        audio: false,
+      },
+      { video: true, audio: false },
+    ];
+
+    let lastErr: unknown;
+    for (let i = 0; i < attempts.length; i++) {
+      try {
+        return await withTimeout(
+          navigator.mediaDevices.getUserMedia(attempts[i]),
+          10000,
+          "Webcam request timed out — check browser permission prompt"
+        );
+      } catch (err) {
+        lastErr = err;
+        const name = err instanceof DOMException ? err.name : "";
+        if (name === "NotAllowedError" || name === "PermissionDeniedError") {
+          throw err;
+        }
+        // Brief Windows DirectShow/MediaFoundation hardware release retry on NotReadableError
+        if ((name === "NotReadableError" || name === "TrackStartError") && i < attempts.length - 1) {
+          await new Promise((r) => setTimeout(r, 260));
+        }
+      }
+    }
+    throw lastErr;
+  }
+
+  private async waitForVideoFrameReady(video: HTMLVideoElement): Promise<void> {
+    if (video.readyState >= 2 && video.videoWidth > 0 && video.videoHeight > 0) return;
+    await new Promise<void>((resolve) => {
+      let settled = false;
+      const done = () => {
+        if (settled) return;
+        settled = true;
+        clearTimeout(timer);
+        video.removeEventListener("loadeddata", check);
+        video.removeEventListener("playing", check);
+        resolve();
+      };
+      const check = () => {
+        if (video.readyState >= 2 && video.videoWidth > 0 && video.videoHeight > 0) {
+          done();
+        }
+      };
+      const timer = setTimeout(done, 2500);
+      video.addEventListener("loadeddata", check);
+      video.addEventListener("playing", check);
+      check();
+    });
+  }
+
+  private async createLandmarkerWithFallback(
+    vision: unknown,
+    HandLandmarker: typeof import("@mediapipe/tasks-vision").HandLandmarker
+  ): Promise<import("@mediapipe/tasks-vision").HandLandmarker> {
+    const opts = {
+      runningMode: "VIDEO" as const,
+      numHands: 2,
+      minHandDetectionConfidence: 0.5,
+      minHandPresenceConfidence: 0.5,
+      minTrackingConfidence: 0.5,
+    };
+
+    const candidates: Array<{ url: string; delegate: "GPU" | "CPU"; timeoutMs: number }> = [
+      { url: LOCAL_MODEL_URL, delegate: "GPU", timeoutMs: 10000 },
+      { url: LOCAL_MODEL_URL, delegate: "CPU", timeoutMs: 10000 },
+      { url: REMOTE_MODEL_URL, delegate: "GPU", timeoutMs: 20000 },
+      { url: REMOTE_MODEL_URL, delegate: "CPU", timeoutMs: 20000 },
+    ];
+
+    let lastErr: unknown;
+    for (const c of candidates) {
+      if (!this.running) throw new Error("Cancelled");
+      try {
+        const lm = await withTimeout(
+          HandLandmarker.createFromOptions(
+            vision as Parameters<typeof HandLandmarker.createFromOptions>[0],
+            {
+              baseOptions: { modelAssetPath: c.url, delegate: c.delegate },
+              ...opts,
+            }
+          ),
+          c.timeoutMs,
+          `Hand model load timed out (${c.delegate})`
+        );
+        this.activeModelPath = c.url;
+        this.activeDelegate = c.delegate;
+        return lm;
+      } catch (err) {
+        lastErr = err;
+        console.warn(`[HandTracker] Init attempt failed (${c.url} / ${c.delegate}):`, err);
+      }
+    }
+    throw lastErr ?? new Error("Failed to load MediaPipe HandLandmarker model");
+  }
+
+  private async fallbackToCpuDelegate(): Promise<void> {
+    if (
+      this.switchingDelegate ||
+      !this.running ||
+      !this.visionTasks ||
+      !this.handLandmarkerCtor ||
+      this.activeDelegate === "CPU"
+    ) {
+      return;
+    }
+    this.switchingDelegate = true;
+    try {
+      const prev = this.landmarker;
+      const next = await withTimeout(
+        this.handLandmarkerCtor.createFromOptions(
+          this.visionTasks as Parameters<
+            typeof import("@mediapipe/tasks-vision").HandLandmarker.createFromOptions
+          >[0],
+          {
+            baseOptions: { modelAssetPath: this.activeModelPath, delegate: "CPU" },
+            runningMode: "VIDEO",
+            numHands: 2,
+            minHandDetectionConfidence: 0.5,
+            minHandPresenceConfidence: 0.5,
+            minTrackingConfidence: 0.5,
+          }
+        ),
+        10000,
+        "CPU hand tracker fallback timed out"
+      );
+      if (!this.running) {
+        next.close();
+        return;
+      }
+      this.landmarker = next;
+      this.activeDelegate = "CPU";
+      this.consecutiveInferErrors = 0;
+      try {
+        prev?.close();
+      } catch {
+        // ignore close error
+      }
+    } catch (err) {
+      console.warn("[HandTracker] CPU delegate fallback failed:", err);
+    } finally {
+      this.switchingDelegate = false;
+    }
+  }
+
+  public async start(
+    onFrame: FrameCallback,
+    onError: ErrorCallback,
+    onStatus?: StatusCallback
+  ): Promise<boolean> {
     if (typeof window === "undefined" || !navigator.mediaDevices?.getUserMedia) {
       onError("Webcam API unavailable in this browser");
       return false;
@@ -306,72 +514,92 @@ export class HandTracker {
 
     this.running = true;
     this.lastVideoTime = -1;
+    this.consecutiveInferErrors = 0;
+    onStatus?.("starting");
 
     try {
-      const stream = await navigator.mediaDevices.getUserMedia({
-        video: {
-          width: { ideal: 640 },
-          height: { ideal: 480 },
-          frameRate: { ideal: 60, min: 24 },
-          facingMode: "user",
-        },
-        audio: false,
-      });
+      await cameraReleaseCooldownPromise;
+      if (!this.running) return false;
 
+      const stream = await this.openCameraStream();
       if (!this.running) {
         stream.getTracks().forEach((t) => t.stop());
         return false;
       }
 
       this.stream = stream;
+      const videoTrack = stream.getVideoTracks()[0];
+      if (videoTrack) {
+        videoTrack.onended = () => {
+          if (this.running) {
+            onError("Webcam disconnected — click Hand Control to retry");
+            this.stop();
+          }
+        };
+      }
+
       const video = document.createElement("video");
       video.playsInline = true;
       video.muted = true;
       video.autoplay = true;
       video.srcObject = stream;
-      await video.play();
+      await video.play().catch(() => {});
+      await this.waitForVideoFrameReady(video);
+      if (!this.running) {
+        stream.getTracks().forEach((t) => t.stop());
+        return false;
+      }
       this.video = video;
 
+      onStatus?.("loading_model");
       const { FilesetResolver, HandLandmarker } = await import("@mediapipe/tasks-vision");
 
       let vision;
       try {
-        vision = await FilesetResolver.forVisionTasks(LOCAL_WASM_PATH);
+        vision = await withTimeout(
+          FilesetResolver.forVisionTasks(LOCAL_WASM_PATH),
+          8000,
+          "Local WASM init timed out"
+        );
       } catch {
-        vision = await FilesetResolver.forVisionTasks(CDN_WASM_PATH);
+        vision = await withTimeout(
+          FilesetResolver.forVisionTasks(CDN_WASM_PATH),
+          15000,
+          "CDN WASM init timed out"
+        );
+      }
+      if (!this.running) {
+        this.stop();
+        return false;
       }
 
-      const opts = {
-        runningMode: "VIDEO" as const,
-        numHands: 2,
-        minHandDetectionConfidence: 0.55,
-        minHandPresenceConfidence: 0.55,
-        minTrackingConfidence: 0.55,
-      };
-
-      try {
-        this.landmarker = await HandLandmarker.createFromOptions(vision, {
-          baseOptions: { modelAssetPath: MODEL_URL, delegate: "GPU" },
-          ...opts,
-        });
-      } catch {
-        this.landmarker = await HandLandmarker.createFromOptions(vision, {
-          baseOptions: { modelAssetPath: MODEL_URL, delegate: "CPU" },
-          ...opts,
-        });
-      }
+      this.visionTasks = vision;
+      this.handLandmarkerCtor = HandLandmarker;
+      this.landmarker = await this.createLandmarkerWithFallback(vision, HandLandmarker);
 
       if (!this.running) {
         this.stop();
         return false;
       }
 
+      onStatus?.("ready");
+
       const loop = (now: number) => {
         if (!this.running) return;
         this.rafId = requestAnimationFrame(loop);
 
         if (document.visibilityState === "hidden") return;
-        if (!this.video || !this.landmarker || this.video.readyState < 2) return;
+        if (!this.video || !this.landmarker) return;
+        if (this.video.paused) {
+          this.video.play().catch(() => {});
+        }
+        if (
+          this.video.readyState < 2 ||
+          this.video.videoWidth === 0 ||
+          this.video.videoHeight === 0
+        ) {
+          return;
+        }
         if (now - this.lastInferAt < this.minInferIntervalMs) return;
         if (this.video.currentTime === this.lastVideoTime) return;
 
@@ -381,26 +609,30 @@ export class HandTracker {
         this.lastInferTs = monotonicTs;
         try {
           const res = this.landmarker.detectForVideo(this.video, monotonicTs);
+          this.consecutiveInferErrors = 0;
           const frame = this.processResult(res, monotonicTs);
           onFrame(frame);
         } catch (err) {
+          this.consecutiveInferErrors++;
           console.warn("[HandTracker] Inference frame error:", err);
+          if (this.consecutiveInferErrors >= 5 && this.activeDelegate === "GPU") {
+            void this.fallbackToCpuDelegate();
+          }
         }
       };
 
       this.rafId = requestAnimationFrame(loop);
       return true;
     } catch (err: unknown) {
-      const msg =
-        err instanceof DOMException && err.name === "NotAllowedError"
-          ? "Webcam permission denied"
-          : err instanceof Error
-          ? err.message
-          : "Failed to initialize webcam hand tracking";
-      onError(msg);
+      if (!this.running) return false;
+      onError(formatCameraError(err));
       this.stop();
       return false;
     }
+  }
+
+  public getVideoElement(): HTMLVideoElement | null {
+    return this.video;
   }
 
   public stop(): void {
@@ -410,7 +642,14 @@ export class HandTracker {
       this.rafId = null;
     }
     if (this.stream) {
-      this.stream.getTracks().forEach((t) => t.stop());
+      const tracks = this.stream.getTracks();
+      tracks.forEach((t) => {
+        t.onended = null;
+        t.stop();
+      });
+      if (tracks.length > 0) {
+        cameraReleaseCooldownPromise = new Promise((res) => setTimeout(res, 150));
+      }
       this.stream = null;
     }
     if (this.video) {
@@ -496,12 +735,22 @@ export class HandTracker {
 
       // Preliminary ratios before hysteresis update
       const basePose = classifyHandPose(lm, slotState.isPinching, slotState.isRightPinching);
+      const indexExtendedForPinch =
+        dist2D(lm[8], lm[0]) > dist2D(lm[5], lm[0]) * 1.12;
 
-      // Left-click pinch hysteresis (thumb + index)
-      if (!slotState.isPinching && basePose.pinchRatio < 0.37) {
+      // Left-click pinch hysteresis (thumb + index), responsive engage without fist collision
+      if (
+        !slotState.isPinching &&
+        !basePose.isClosedFist &&
+        indexExtendedForPinch &&
+        basePose.pinchRatio < 0.45
+      ) {
         slotState.isPinching = true;
         slotState.pinchSnapUntil = nowMs + 170;
-      } else if (slotState.isPinching && basePose.pinchRatio > 0.52) {
+      } else if (
+        slotState.isPinching &&
+        (basePose.pinchRatio > 0.58 || basePose.isClosedFist)
+      ) {
         slotState.isPinching = false;
         slotState.pinchAnchor = null;
         slotState.pinchSnapUntil = 0;
@@ -509,9 +758,17 @@ export class HandTracker {
       }
 
       // Right-click / scroll pinch hysteresis (thumb + middle, only if not primary-pinching)
-      if (!slotState.isRightPinching && !slotState.isPinching && basePose.middlePinchRatio < 0.35) {
+      if (
+        !slotState.isRightPinching &&
+        !slotState.isPinching &&
+        !basePose.isClosedFist &&
+        basePose.middlePinchRatio < 0.39
+      ) {
         slotState.isRightPinching = true;
-      } else if (slotState.isRightPinching && basePose.middlePinchRatio > 0.50) {
+      } else if (
+        slotState.isRightPinching &&
+        (basePose.middlePinchRatio > 0.54 || basePose.isClosedFist)
+      ) {
         slotState.isRightPinching = false;
         slotState.lastPinchEndedAt = nowMs;
       }
@@ -519,8 +776,8 @@ export class HandTracker {
       const pose = classifyHandPose(lm, slotState.isPinching, slotState.isRightPinching);
 
       // Intentional power summon gate:
-      // 1) Never trigger during or immediately after mouse clicks/scrolls (450ms cooldown)
-      // 2) Require full 5-finger open palm held steadily ~260ms to ignite
+      // 1) Never trigger during or immediately after mouse clicks/scrolls (420ms cooldown)
+      // 2) Require full 5-finger open palm held steadily ~220ms to ignite
       // 3) Sustain cleanly while >= 3 fingers open (with 120ms anti-flicker grace)
       const middleMcp = lm[9];
       const palmSpeed = slotState.prevPalmPos
@@ -531,7 +788,7 @@ export class HandTracker {
       const inWorkCooldown =
         slotState.isPinching ||
         slotState.isRightPinching ||
-        nowMs - slotState.lastPinchEndedAt < 450;
+        nowMs - slotState.lastPinchEndedAt < 420;
 
       if (inWorkCooldown) {
         slotState.powerActive = false;
@@ -547,12 +804,12 @@ export class HandTracker {
         const isFullSpread =
           pose.isOpenPalm &&
           pose.fingers.thumb &&
-          pose.pinchRatio > 0.56 &&
-          pose.middlePinchRatio > 0.52;
-        if (isFullSpread && palmSpeed < 0.045) {
+          pose.pinchRatio > 0.52 &&
+          pose.middlePinchRatio > 0.48;
+        if (isFullSpread && palmSpeed < 0.06) {
           if (slotState.powerHoldSince === null) {
             slotState.powerHoldSince = nowMs;
-          } else if (nowMs - slotState.powerHoldSince >= 260) {
+          } else if (nowMs - slotState.powerHoldSince >= 220) {
             slotState.powerActive = true;
             slotState.lastPowerSustainAt = nowMs;
             slotState.powerHoldSince = null;
@@ -568,7 +825,7 @@ export class HandTracker {
       let cursorX = rawCursorX;
       let cursorY = rawCursorY;
 
-      if (pose.pinchRatio < 0.52 || slotState.isPinching) {
+      if (pose.pinchRatio < 0.58 || slotState.isPinching) {
         if (!slotState.pinchAnchor) {
           slotState.pinchAnchor = { x: rawCursorX, y: rawCursorY };
         }

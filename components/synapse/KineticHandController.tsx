@@ -25,10 +25,13 @@ const EMPTY_CURSOR: KineticCursorState = {
 
 export const KineticHandController: React.FC = () => {
   const cameraEnabled = useHostileStore((s) => s.cameraEnabled);
+  const cameraStatus = useHostileStore((s) => s.cameraStatus);
+  const cameraError = useHostileStore((s) => s.cameraError);
   const debugHands = useHostileStore((s) => s.debugHands);
   const reactionsEnabled = useHostileStore((s) => s.reactionsEnabled);
   const powerMode = useHostileStore((s) => s.powerMode);
   const lockdown = useHostileStore((s) => s.lockdown);
+  const setCameraStatus = useHostileStore((s) => s.setCameraStatus);
   const setCameraError = useHostileStore((s) => s.setCameraError);
   const setDebugHands = useHostileStore((s) => s.setDebugHands);
   const setReactionsEnabled = useHostileStore((s) => s.setReactionsEnabled);
@@ -63,6 +66,9 @@ export const KineticHandController: React.FC = () => {
       },
       (errMsg) => {
         setCameraError(errMsg);
+      },
+      (lifecycle) => {
+        setCameraStatus(lifecycle);
       }
     );
 
@@ -71,7 +77,7 @@ export const KineticHandController: React.FC = () => {
       trackerRef.current = null;
       bridge.reset();
     };
-  }, [cameraEnabled, setCameraError]);
+  }, [cameraEnabled, setCameraError, setCameraStatus]);
 
   if (!cameraEnabled && !debugHands) return null;
 
@@ -81,6 +87,8 @@ export const KineticHandController: React.FC = () => {
       setPowerMode("naruto");
     } else if (powerMode === "naruto") {
       setPowerMode("jjk");
+    } else if (powerMode === "jjk") {
+      setPowerMode("puzzle");
     } else {
       setReactionsEnabled(false);
     }
@@ -94,8 +102,16 @@ export const KineticHandController: React.FC = () => {
       powersEnabled={reactionsEnabled}
       powerMode={powerMode}
       lockdown={lockdown}
+      cameraStatus={cameraStatus}
+      cameraError={cameraError}
+      getVideoElement={() => trackerRef.current?.getVideoElement() ?? null}
       onCycleMode={handleCycleMode}
+      onSelectMode={(nextMode) => {
+        setReactionsEnabled(true);
+        setPowerMode(nextMode);
+      }}
       onCloseTracker={() => setDebugHands(false)}
+      onExitPuzzle={() => setReactionsEnabled(false)}
     />
   );
 };

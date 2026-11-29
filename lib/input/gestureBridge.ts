@@ -243,6 +243,38 @@ export class GestureBridge {
       };
     }
 
+    // PuzzleCam Photobooth mode: suppress desktop window clicks while 2-hand framing/pinching puzzles run
+    if (hostile.reactionsEnabled && hostile.powerMode === "puzzle") {
+      this.reset();
+      const bothPinching =
+        frame.hands.length >= 2 && frame.hands[0].isPinching && frame.hands[1].isPinching;
+      const anyPinching = frame.hands.some((h) => h.isPinching);
+      const anyFist = frame.hands.some((h) => h.isClosedFist);
+      this.lastGestureLabel = bothPinching
+        ? "PUZZLE LOCK"
+        : anyPinching
+        ? "PUZZLE PINCH"
+        : anyFist
+        ? "PUZZLE FIST"
+        : "PUZZLE CAM";
+      return {
+        visible: false,
+        x: px,
+        y: py,
+        isPinching: false,
+        isRightPinching: false,
+        isScrolling: false,
+        hoverClickable: false,
+        handsCount: frame.hands.length,
+        totalFingers: frame.totalFingers,
+        secondaryCursor: null,
+        isCastingPower: anyPinching || frame.hands.length >= 2,
+        jjkTech: "neutral",
+        deniedAt: this.deniedAt,
+        lastGestureLabel: this.lastGestureLabel,
+      };
+    }
+
     const targetEl = this.resolveElementAt(px, py);
     const interactiveEl = targetEl?.closest(INTERACTIVE_SELECTOR) as HTMLElement | null;
     const hoverClickable = Boolean(
@@ -319,7 +351,7 @@ export class GestureBridge {
         dispatchPointerAndMouse(actionTarget, "pointerup", "mouseup", px, py, 0, 0);
         dispatchPointerAndMouse(window, "pointerup", "mouseup", px, py, 0, 0);
 
-        if (dist < 32 && actionTarget) {
+        if (dist < 44 && actionTarget) {
           if (
             actionTarget instanceof HTMLInputElement ||
             actionTarget instanceof HTMLTextAreaElement ||
@@ -345,8 +377,8 @@ export class GestureBridge {
 
           const now = Date.now();
           if (
-            now - this.lastClickAt < 520 &&
-            Math.hypot(px - this.lastClickPos.x, py - this.lastClickPos.y) < 32
+            now - this.lastClickAt < 780 &&
+            Math.hypot(px - this.lastClickPos.x, py - this.lastClickPos.y) < 44
           ) {
             actionTarget.dispatchEvent(
               new MouseEvent("dblclick", {

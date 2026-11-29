@@ -4,7 +4,8 @@ import { HostileState, SynapseServerEvent } from "@/lib/synapse/protocol";
 import { ConnectionStatus } from "@/lib/synapse/synapseSocket";
 
 export type OsMode = "temple" | "synapse";
-export type HandPowerMode = "naruto" | "jjk";
+export type HandPowerMode = "naruto" | "jjk" | "puzzle";
+export type CameraStatus = "idle" | "starting" | "loading_model" | "ready" | "error";
 
 export interface DistractionRecord {
   app: string;
@@ -40,6 +41,7 @@ interface HostileStore {
   pairingToken: string;
 
   cameraEnabled: boolean;
+  cameraStatus: CameraStatus;
   cameraError: string | null;
   debugHands: boolean;
   fxEnabled: boolean;
@@ -51,6 +53,7 @@ interface HostileStore {
   setConnectionStatus: (conn: ConnectionStatus) => void;
   setDaemonConfig: (port: number, token: string) => void;
   setCameraEnabled: (enabled: boolean) => void;
+  setCameraStatus: (status: CameraStatus) => void;
   setCameraError: (err: string | null) => void;
   setDebugHands: (debug: boolean) => void;
   setFxEnabled: (enabled: boolean) => void;
@@ -83,6 +86,7 @@ export const useHostileStore = create<HostileStore>()(
       pairingToken: "",
 
       cameraEnabled: false,
+      cameraStatus: "idle",
       cameraError: null,
       debugHands: false,
       fxEnabled: true,
@@ -98,8 +102,19 @@ export const useHostileStore = create<HostileStore>()(
           pairingToken: token.trim(),
           lastError: null,
         }),
-      setCameraEnabled: (cameraEnabled) => set({ cameraEnabled, cameraError: null }),
-      setCameraError: (cameraError) => set({ cameraError, cameraEnabled: false }),
+      setCameraEnabled: (cameraEnabled) =>
+        set({
+          cameraEnabled,
+          cameraError: null,
+          cameraStatus: cameraEnabled ? "starting" : "idle",
+        }),
+      setCameraStatus: (cameraStatus) => set({ cameraStatus }),
+      setCameraError: (cameraError) =>
+        set({
+          cameraError,
+          cameraEnabled: false,
+          cameraStatus: cameraError ? "error" : "idle",
+        }),
       setDebugHands: (debugHands) => set({ debugHands }),
       setFxEnabled: (fxEnabled) => set({ fxEnabled }),
       setReactionsEnabled: (reactionsEnabled) => set({ reactionsEnabled }),

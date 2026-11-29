@@ -2,6 +2,7 @@
 
 import React, { useEffect, useRef, useState } from "react";
 import {
+  ArrowLeftRight,
   ChevronUp,
   ChevronDown,
   Eye,
@@ -31,6 +32,7 @@ export const SynapseHUD: React.FC = () => {
     daemonPort,
     pairingToken,
     cameraEnabled,
+    cameraStatus,
     cameraError,
     debugHands,
     fxEnabled,
@@ -40,6 +42,7 @@ export const SynapseHUD: React.FC = () => {
     setAutoSwitchOnArm,
     setDaemonConfig,
     setCameraEnabled,
+    setCameraError,
     setDebugHands,
     setFxEnabled,
     setReactionsEnabled,
@@ -87,7 +90,13 @@ export const SynapseHUD: React.FC = () => {
         e.preventDefault();
         const store = useHostileStore.getState();
         store.setReactionsEnabled(true);
-        store.setPowerMode(store.powerMode === "jjk" ? "naruto" : "jjk");
+        const nextPack =
+          store.powerMode === "jjk"
+            ? "naruto"
+            : store.powerMode === "naruto"
+            ? "puzzle"
+            : "jjk";
+        store.setPowerMode(nextPack);
         soundManager.playClick();
       }
     };
@@ -329,8 +338,8 @@ export const SynapseHUD: React.FC = () => {
                 </button>
               </div>
 
-              {reactionsEnabled && (
-                <div className="flex items-center justify-between pt-0.5">
+              <div className="space-y-1.5 pt-0.5">
+                <div className="flex items-center justify-between">
                   <span className="text-[9.5px] font-whyte-mono text-[#F8F4EC]/55">
                     Pack (Alt+J)
                   </span>
@@ -339,10 +348,11 @@ export const SynapseHUD: React.FC = () => {
                       onClick={() => {
                         soundManager.unlockAudio();
                         soundManager.playClick();
+                        setReactionsEnabled(true);
                         setPowerMode("naruto");
                       }}
-                      className={`px-2 py-0.5 transition-colors ${
-                        powerMode === "naruto"
+                      className={`px-1.5 py-0.5 transition-colors ${
+                        reactionsEnabled && powerMode === "naruto"
                           ? "bg-[rgba(255,210,125,0.18)] text-[#ffd27d]"
                           : "bg-white/[0.03] text-[#F8F4EC]/60 hover:text-[#F8F4EC]"
                       }`}
@@ -353,44 +363,130 @@ export const SynapseHUD: React.FC = () => {
                       onClick={() => {
                         soundManager.unlockAudio();
                         soundManager.playClick();
+                        setReactionsEnabled(true);
                         setPowerMode("jjk");
                       }}
-                      className={`px-2 py-0.5 transition-colors ${
-                        powerMode === "jjk"
+                      className={`px-1.5 py-0.5 transition-colors ${
+                        reactionsEnabled && powerMode === "jjk"
                           ? "bg-cyan-400/20 text-cyan-300"
                           : "bg-white/[0.03] text-[#F8F4EC]/60 hover:text-[#F8F4EC]"
                       }`}
                     >
                       JJK
                     </button>
+                    <button
+                      onClick={() => {
+                        soundManager.unlockAudio();
+                        soundManager.playClick();
+                        setReactionsEnabled(true);
+                        setPowerMode("puzzle");
+                        if (!cameraEnabled) setCameraEnabled(true);
+                      }}
+                      className={`px-1.5 py-0.5 transition-colors ${
+                        reactionsEnabled && powerMode === "puzzle"
+                          ? "bg-emerald-400/20 text-emerald-300"
+                          : "bg-white/[0.03] text-[#F8F4EC]/60 hover:text-[#F8F4EC]"
+                      }`}
+                    >
+                      Puzzle
+                    </button>
                   </div>
                 </div>
-              )}
+              </div>
             </div>
           </div>
         )}
 
-        {/* Quiet Smoked-Glass HUD Pill */}
-        <button
-          onClick={() => {
-            soundManager.playClick();
-            setIsOpen((p) => !p);
-          }}
-          className={`px-3 py-1 rounded-full border backdrop-blur-md flex items-center space-x-1.5 text-[10px] font-whyte-mono uppercase tracking-[0.14em] transition-all ${
-            lockdown
-              ? "bg-red-950/75 border-red-400/60 text-red-100"
-              : "bg-[rgba(16,24,42,0.42)] border-[rgba(255,210,125,0.16)] hover:border-[rgba(255,210,125,0.4)] text-[#F8F4EC]/70 hover:text-[#ffd27d]"
-          }`}
-        >
-          <span className={`w-1.5 h-1.5 rounded-full ${connDot}`} />
-          <span>SYNAPSE{status !== "UNARMED" ? ` · ${status}` : ""}</span>
-          {lastBuildResult && (
-            <span className={lastBuildResult.success ? "text-emerald-300/90 hidden sm:inline" : "text-red-300/90 hidden sm:inline"}>
-              [{lastBuildResult.tool} {lastBuildResult.success ? "OK" : "FAIL"}]
-            </span>
+        {/* Quiet Smoked-Glass HUD Pill + Direct Hand Pack Switch Badge */}
+        <div className="flex items-center space-x-1.5">
+          <button
+            onClick={() => {
+              soundManager.playClick();
+              setIsOpen((p) => !p);
+            }}
+            className={`px-3 py-1 rounded-full border backdrop-blur-md flex items-center space-x-1.5 text-[10px] font-whyte-mono uppercase tracking-[0.14em] transition-all ${
+              lockdown
+                ? "bg-red-950/75 border-red-400/60 text-red-100"
+                : "bg-[rgba(16,24,42,0.42)] border-[rgba(255,210,125,0.16)] hover:border-[rgba(255,210,125,0.4)] text-[#F8F4EC]/70 hover:text-[#ffd27d]"
+            }`}
+          >
+            <span className={`w-1.5 h-1.5 rounded-full ${connDot}`} />
+            <span>SYNAPSE{status !== "UNARMED" ? ` · ${status}` : ""}</span>
+            {lastBuildResult && (
+              <span className={lastBuildResult.success ? "text-emerald-300/90 hidden sm:inline" : "text-red-300/90 hidden sm:inline"}>
+                [{lastBuildResult.tool} {lastBuildResult.success ? "OK" : "FAIL"}]
+              </span>
+            )}
+            {isOpen ? <ChevronDown className="w-3 h-3 opacity-70" /> : <ChevronUp className="w-3 h-3 opacity-70" />}
+          </button>
+
+          {(cameraEnabled || debugHands) && (
+            <button
+              onClick={() => {
+                soundManager.unlockAudio();
+                soundManager.playClick();
+                if (!reactionsEnabled) {
+                  setReactionsEnabled(true);
+                  setPowerMode("naruto");
+                } else if (powerMode === "naruto") {
+                  setPowerMode("jjk");
+                } else if (powerMode === "jjk") {
+                  setPowerMode("puzzle");
+                } else {
+                  setReactionsEnabled(false);
+                }
+              }}
+              title="Click to cycle Naruto / JJK / Puzzle / Work (Alt+J: Pack, Alt+P: Work)"
+              className={`px-2.5 py-1 rounded-full border backdrop-blur-md flex items-center space-x-1 text-[9.5px] font-whyte-mono uppercase tracking-[0.1em] transition-all ${
+                !reactionsEnabled
+                  ? "bg-[rgba(16,24,42,0.42)] border-white/15 text-[#F8F4EC]/60 hover:text-[#F8F4EC]"
+                  : powerMode === "jjk"
+                  ? "bg-cyan-500/15 border-cyan-400/40 text-cyan-200 hover:border-cyan-300"
+                  : powerMode === "puzzle"
+                  ? "bg-emerald-500/15 border-emerald-400/40 text-emerald-200 hover:border-emerald-300"
+                  : "bg-[rgba(255,210,125,0.14)] border-[rgba(255,210,125,0.38)] text-[#ffd27d] hover:border-[#ffd27d]"
+              }`}
+            >
+              <ArrowLeftRight className="w-2.5 h-2.5 opacity-80" />
+              <span>
+                {cameraStatus === "starting"
+                  ? "CAM…"
+                  : cameraStatus === "loading_model"
+                  ? "AI…"
+                  : !reactionsEnabled
+                  ? "WORK"
+                  : powerMode === "jjk"
+                  ? "JJK"
+                  : powerMode === "puzzle"
+                  ? "PUZZLE"
+                  : "NARUTO"}
+              </span>
+            </button>
           )}
-          {isOpen ? <ChevronDown className="w-3 h-3 opacity-70" /> : <ChevronUp className="w-3 h-3 opacity-70" />}
-        </button>
+
+          {cameraError && (
+            <div className="px-2.5 py-1 rounded-full border border-amber-400/45 bg-amber-950/75 backdrop-blur-md flex items-center space-x-2 text-[9.5px] font-whyte-mono text-amber-200 shadow-lg max-w-[320px]">
+              <span className="truncate">{cameraError}</span>
+              <button
+                onClick={() => {
+                  soundManager.unlockAudio();
+                  soundManager.playClick();
+                  setCameraEnabled(true);
+                }}
+                className="px-1.5 py-0.5 rounded bg-amber-400/20 hover:bg-amber-400/35 text-amber-100 uppercase tracking-wider shrink-0 transition-colors"
+              >
+                Retry
+              </button>
+              <button
+                onClick={() => setCameraError(null)}
+                aria-label="Dismiss camera error"
+                className="text-amber-200/70 hover:text-white shrink-0"
+              >
+                <X className="w-3 h-3" />
+              </button>
+            </div>
+          )}
+        </div>
       </div>
 
       <PairingModal

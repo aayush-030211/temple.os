@@ -1,13 +1,14 @@
 "use client";
 
 import React, { useEffect, useRef, useState } from "react";
-import { X } from "lucide-react";
+import { ArrowLeftRight, X } from "lucide-react";
 import { HandFrame, JjkTechniqueType } from "@/lib/input/handTracker";
 import { KineticCursorState } from "@/lib/input/gestureBridge";
-import { HandPowerMode } from "@/stores/useHostileStore";
+import { HandPowerMode, CameraStatus } from "@/stores/useHostileStore";
 import { useSystemStore } from "@/stores/useSystemStore";
 import { soundManager } from "@/lib/sound";
 import { JjkFxRenderer } from "./jjkFxRenderer.js";
+import { PuzzleCamOverlay } from "./PuzzleCamOverlay";
 
 const HAND_CONNECTIONS: Array<[number, number]> = [
   [0, 1], [1, 2], [2, 3], [3, 4],
@@ -71,8 +72,13 @@ interface HandDebugOverlayProps {
   powersEnabled: boolean;
   powerMode: HandPowerMode;
   lockdown: boolean;
+  cameraStatus?: CameraStatus;
+  cameraError?: string | null;
+  getVideoElement?: () => HTMLVideoElement | null;
   onCycleMode?: () => void;
+  onSelectMode?: (mode: HandPowerMode) => void;
   onCloseTracker?: () => void;
+  onExitPuzzle?: () => void;
 }
 
 export const HandDebugOverlay: React.FC<HandDebugOverlayProps> = ({
@@ -82,8 +88,13 @@ export const HandDebugOverlay: React.FC<HandDebugOverlayProps> = ({
   powersEnabled,
   powerMode,
   lockdown,
+  cameraStatus = "ready",
+  cameraError = null,
+  getVideoElement,
   onCycleMode,
+  onSelectMode,
   onCloseTracker,
+  onExitPuzzle,
 }) => {
   const pipCanvasRef = useRef<HTMLCanvasElement | null>(null);
   const jjkCanvasRef = useRef<HTMLCanvasElement | null>(null);
@@ -141,6 +152,7 @@ export const HandDebugOverlay: React.FC<HandDebugOverlayProps> = ({
 
   // Mount Three.js JJK Cursed Technique Particle Renderer strictly while in JJK mode
   const isJjkActive = powersEnabled && powerMode === "jjk" && !lockdown;
+  const isPuzzleActive = powersEnabled && powerMode === "puzzle" && !lockdown;
 
   useEffect(() => {
     if (!isJjkActive || !jjkCanvasRef.current) return;
@@ -451,10 +463,19 @@ export const HandDebugOverlay: React.FC<HandDebugOverlayProps> = ({
 
     const hands = frame?.hands ?? [];
     if (!frame?.detected || hands.length === 0) {
-      ctx.fillStyle = "rgba(248,244,236,0.45)";
+      ctx.fillStyle = cameraError
+        ? "rgba(252,165,165,0.85)"
+        : "rgba(248,244,236,0.55)";
       ctx.font = "8.5px monospace";
       ctx.textAlign = "center";
-      ctx.fillText("SHOW 1 OR 2 HANDS", w / 2, h / 2);
+      const idleMsg = cameraError
+        ? "CAMERA ERROR"
+        : cameraStatus === "starting"
+        ? "STARTING CAMERA..."
+        : cameraStatus === "loading_model"
+        ? "LOADING TRACKER..."
+        : "SHOW 1 OR 2 HANDS";
+      ctx.fillText(idleMsg, w / 2, h / 2);
       ctx.textAlign = "left";
       return;
     }
@@ -510,6 +531,8 @@ export const HandDebugOverlay: React.FC<HandDebugOverlayProps> = ({
     ? "WORK"
     : powerMode === "jjk"
     ? "JJK"
+    : powerMode === "puzzle"
+    ? "PUZZLE"
     : "NARUTO";
 
   return (
@@ -647,6 +670,17 @@ export const HandDebugOverlay: React.FC<HandDebugOverlayProps> = ({
         }}
       />
 
+      {/* PuzzleCam Photobooth Interactive 3x3 Gesture Studio */}
+      {isPuzzleActive && (
+        <PuzzleCamOverlay
+          frame={frame}
+          cameraStatus={cameraStatus}
+          getVideoElement={getVideoElement ?? (() => null)}
+          onSelectMode={onSelectMode}
+          onExitPuzzle={onExitPuzzle}
+        />
+      )}
+
       {/* Secondary Hand Compact Reticle */}
       {cursor.secondaryCursor?.visible && (
         <div
@@ -706,11 +740,11 @@ export const HandDebugOverlay: React.FC<HandDebugOverlayProps> = ({
         </div>
       )}
 
-      {/* Compact Dual-Hand Tracker PIP with JJK / Naruto / Work Cycle */}
+      {/* Compact Dual-Hand Tracker PIP with JJK / Naruto / Puzzle / Work Cycle */}
       {showLandmarks && (
         <div
           data-hand-pip="true"
-          className="fixed bottom-12 right-5 w-44 rounded-xl smoked-glass-menu p-1.5 space-y-1 pointer-events-auto shadow-lg"
+          className="fixed bottom-12 right-5 z-20 w-44 rounded-xl smoked-glass-menu p-1.5 space-y-1 pointer-events-auto shadow-lg"
         >
           <div className="flex items-center justify-between text-[8.5px] font-whyte-mono text-[#ffd27d]/90 gap-1">
             <span className="truncate">
@@ -725,16 +759,19 @@ export const HandDebugOverlay: React.FC<HandDebugOverlayProps> = ({
                     soundManager.playClick();
                     onCycleMode();
                   }}
-                  title="Click to cycle JJK / Naruto / Work (Alt+P Work, Alt+J Switch Pack)"
-                  className={`px-1 py-0.5 rounded border text-[7.5px] leading-none transition-colors ${
+                  title="Click to cycle JJK / Naruto / Puzzle / Work (Alt+P Work, Alt+J Switch Pack)"
+                  className={`px-1.5 py-0.5 rounded border text-[7.5px] leading-none flex items-center gap-0.5 transition-colors ${
                     !powersEnabled
                       ? "bg-white/5 border-white/15 text-[#F8F4EC]/55 hover:text-[#F8F4EC]"
                       : powerMode === "jjk"
                       ? "bg-cyan-400/20 border-cyan-300/50 text-cyan-200"
+                      : powerMode === "puzzle"
+                      ? "bg-emerald-400/20 border-emerald-300/50 text-emerald-200"
                       : "bg-[#ffd27d]/15 border-[#ffd27d]/45 text-[#ffd27d]"
                   }`}
                 >
-                  {badgeText}
+                  <ArrowLeftRight className="w-2 h-2 opacity-75" />
+                  <span>{badgeText}</span>
                 </button>
               )}
               {onCloseTracker && (
@@ -758,10 +795,12 @@ export const HandDebugOverlay: React.FC<HandDebugOverlayProps> = ({
           <div className="text-[7px] font-whyte-mono text-[#F8F4EC]/55 flex items-center justify-between gap-1 truncate">
             {isJjkActive ? (
               <span className="truncate">Pinch:Purp 1:Red 2:Void Open:Shrn</span>
+            ) : isPuzzleActive ? (
+              <span className="truncate">2H Pinch:Shoot 1H:Move Fist:Save</span>
             ) : powersEnabled ? (
               <>
                 <span>Hold Palm:FX</span>
-                <span>Alt+J:JJK</span>
+                <span>Alt+J:Pack</span>
               </>
             ) : (
               <>

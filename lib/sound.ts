@@ -571,6 +571,219 @@ class SoundManager {
       noise.start(now + 0.04);
     } catch {}
   }
+
+  // PuzzleCam: Viewfinder focus-lock chime when both hands arm a frame
+  public playPuzzleLock() {
+    if (!this.canPlay()) return;
+    this.initCtx();
+    if (!this.ctx) return;
+
+    try {
+      const now = this.ctx.currentTime;
+      const vol = this.getVolume();
+      const osc = this.ctx.createOscillator();
+      const g = this.ctx.createGain();
+      osc.type = "sine";
+      osc.frequency.setValueAtTime(660, now);
+      osc.frequency.exponentialRampToValueAtTime(990, now + 0.09);
+      g.gain.setValueAtTime(vol * 0.1, now);
+      g.gain.exponentialRampToValueAtTime(0.001, now + 0.11);
+      osc.connect(g);
+      g.connect(this.ctx.destination);
+      osc.start(now);
+      osc.stop(now + 0.12);
+    } catch {}
+  }
+
+  // PuzzleCam: Countdown tick (pitch ascends from 3 -> 1)
+  public playPuzzleTick(step: number) {
+    if (!this.canPlay()) return;
+    this.initCtx();
+    if (!this.ctx) return;
+
+    try {
+      const now = this.ctx.currentTime;
+      const vol = this.getVolume();
+      const osc = this.ctx.createOscillator();
+      const g = this.ctx.createGain();
+      const freq = step === 1 ? 1046.5 : step === 2 ? 880 : 740;
+      osc.type = "triangle";
+      osc.frequency.setValueAtTime(freq, now);
+      g.gain.setValueAtTime(vol * 0.13, now);
+      g.gain.exponentialRampToValueAtTime(0.001, now + 0.09);
+      osc.connect(g);
+      g.connect(this.ctx.destination);
+      osc.start(now);
+      osc.stop(now + 0.1);
+    } catch {}
+  }
+
+  // PuzzleCam: Mechanical dual-curtain DSLR camera shutter snap
+  public playPuzzleShutter() {
+    if (!this.canPlay()) return;
+    this.initCtx();
+    if (!this.ctx) return;
+
+    try {
+      const now = this.ctx.currentTime;
+      const vol = this.getVolume();
+
+      const len = Math.floor(this.ctx.sampleRate * 0.085);
+      const buf = this.ctx.createBuffer(1, len, this.ctx.sampleRate);
+      const data = buf.getChannelData(0);
+      for (let i = 0; i < len; i++) {
+        data[i] = (Math.random() * 2 - 1) * (1 - i / len);
+      }
+
+      const clickOffsets = [0, 0.055];
+      clickOffsets.forEach((delay, idx) => {
+        if (!this.ctx) return;
+        const src = this.ctx.createBufferSource();
+        src.buffer = buf;
+        const bp = this.ctx.createBiquadFilter();
+        bp.type = "bandpass";
+        bp.frequency.setValueAtTime(idx === 0 ? 2900 : 2100, now + delay);
+        bp.Q.setValueAtTime(1.8, now + delay);
+        const g = this.ctx.createGain();
+        g.gain.setValueAtTime(vol * (idx === 0 ? 0.24 : 0.18), now + delay);
+        g.gain.exponentialRampToValueAtTime(0.001, now + delay + 0.07);
+        src.connect(bp);
+        bp.connect(g);
+        g.connect(this.ctx.destination);
+        src.start(now + delay);
+      });
+
+      const body = this.ctx.createOscillator();
+      const bGain = this.ctx.createGain();
+      body.type = "sine";
+      body.frequency.setValueAtTime(185, now);
+      body.frequency.exponentialRampToValueAtTime(68, now + 0.08);
+      bGain.gain.setValueAtTime(vol * 0.16, now);
+      bGain.gain.exponentialRampToValueAtTime(0.001, now + 0.09);
+      body.connect(bGain);
+      bGain.connect(this.ctx.destination);
+      body.start(now);
+      body.stop(now + 0.1);
+    } catch {}
+  }
+
+  // PuzzleCam: Soft tactile tile pickup click
+  public playPuzzleGrab() {
+    if (!this.canPlay()) return;
+    this.initCtx();
+    if (!this.ctx) return;
+
+    try {
+      const now = this.ctx.currentTime;
+      const vol = this.getVolume();
+      const osc = this.ctx.createOscillator();
+      const g = this.ctx.createGain();
+      osc.type = "sine";
+      osc.frequency.setValueAtTime(420, now);
+      osc.frequency.exponentialRampToValueAtTime(620, now + 0.035);
+      g.gain.setValueAtTime(vol * 0.09, now);
+      g.gain.exponentialRampToValueAtTime(0.001, now + 0.045);
+      osc.connect(g);
+      g.connect(this.ctx.destination);
+      osc.start(now);
+      osc.stop(now + 0.05);
+    } catch {}
+  }
+
+  // PuzzleCam: Ascending magnetic tile snap chime
+  public playPuzzleSnap(placedCount = 1) {
+    if (!this.canPlay()) return;
+    this.initCtx();
+    if (!this.ctx) return;
+
+    try {
+      const now = this.ctx.currentTime;
+      const vol = this.getVolume();
+      const scale = [523.25, 587.33, 659.25, 783.99, 880, 987.77, 1046.5, 1174.66, 1318.5];
+      const base = scale[Math.max(0, Math.min(scale.length - 1, placedCount - 1))];
+
+      const osc = this.ctx.createOscillator();
+      const g = this.ctx.createGain();
+      osc.type = "sine";
+      osc.frequency.setValueAtTime(base, now);
+      osc.frequency.exponentialRampToValueAtTime(base * 1.25, now + 0.11);
+      g.gain.setValueAtTime(vol * 0.14, now);
+      g.gain.exponentialRampToValueAtTime(0.001, now + 0.14);
+      osc.connect(g);
+      g.connect(this.ctx.destination);
+      osc.start(now);
+      osc.stop(now + 0.15);
+    } catch {}
+  }
+
+  // PuzzleCam: Gentle tile slide whoosh when an occupant is displaced
+  public playPuzzleDisplace() {
+    if (!this.canPlay()) return;
+    this.initCtx();
+    if (!this.ctx) return;
+
+    try {
+      const now = this.ctx.currentTime;
+      const vol = this.getVolume();
+      const osc = this.ctx.createOscillator();
+      const g = this.ctx.createGain();
+      osc.type = "triangle";
+      osc.frequency.setValueAtTime(340, now);
+      osc.frequency.exponentialRampToValueAtTime(210, now + 0.09);
+      g.gain.setValueAtTime(vol * 0.075, now);
+      g.gain.exponentialRampToValueAtTime(0.001, now + 0.1);
+      osc.connect(g);
+      g.connect(this.ctx.destination);
+      osc.start(now);
+      osc.stop(now + 0.11);
+    } catch {}
+  }
+
+  // PuzzleCam: Glass-crystal shatter + celebratory Polaroid save chord
+  public playPuzzleComplete() {
+    if (!this.canPlay()) return;
+    this.initCtx();
+    if (!this.ctx) return;
+
+    try {
+      const now = this.ctx.currentTime;
+      const vol = this.getVolume();
+
+      // Crystal burst
+      const len = Math.floor(this.ctx.sampleRate * 0.18);
+      const buf = this.ctx.createBuffer(1, len, this.ctx.sampleRate);
+      const data = buf.getChannelData(0);
+      for (let i = 0; i < len; i++) data[i] = (Math.random() * 2 - 1) * (1 - i / len);
+      const src = this.ctx.createBufferSource();
+      src.buffer = buf;
+      const hp = this.ctx.createBiquadFilter();
+      hp.type = "highpass";
+      hp.frequency.setValueAtTime(2800, now);
+      const nGain = this.ctx.createGain();
+      nGain.gain.setValueAtTime(vol * 0.13, now);
+      nGain.gain.exponentialRampToValueAtTime(0.001, now + 0.18);
+      src.connect(hp);
+      hp.connect(nGain);
+      nGain.connect(this.ctx.destination);
+      src.start(now);
+
+      // Warm Cmaj9 chime
+      [523.25, 659.25, 783.99, 987.77, 1174.66].forEach((freq, idx) => {
+        if (!this.ctx) return;
+        const osc = this.ctx.createOscillator();
+        const g = this.ctx.createGain();
+        osc.type = "sine";
+        osc.frequency.setValueAtTime(freq, now + idx * 0.045);
+        g.gain.setValueAtTime(0.001, now + idx * 0.045);
+        g.gain.linearRampToValueAtTime(vol * 0.11, now + idx * 0.045 + 0.02);
+        g.gain.exponentialRampToValueAtTime(0.0008, now + idx * 0.045 + 0.68);
+        osc.connect(g);
+        g.connect(this.ctx.destination);
+        osc.start(now + idx * 0.045);
+        osc.stop(now + idx * 0.045 + 0.72);
+      });
+    } catch {}
+  }
 }
 
 export const soundManager = new SoundManager();
